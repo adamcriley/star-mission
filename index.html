@@ -793,7 +793,7 @@ function photoFor(id){if(id==='nova')return starType==='small'?PH.ring:PH.crab;i
   return{light:PH.cmb,first:PH.deep,nebula:PH.pillars,baby:PH.proto,red:PH.betel,home:PH.sgra,size:PH.dot}[id]||null}
 function showPhoto(id){const ph=photoFor(id);if(!ph)return;const [file,cap,credit]=ph;openPanel('Real photo');
   pbody.innerHTML=`<img src="img/${file}" alt="${esc(cap)}"><p class="cap">${esc(cap)}</p><p class="credit">Credit: ${esc(credit)}</p>`;
-  const im=$('img',pbody);im.onerror=()=>{const d=document.createElement('div');d.className='miss';d.innerHTML=`This photo hasn't been added yet.<br><small>Grown-ups: put <b>img/${esc(file)}</b> next to this page.</small>`;im.replaceWith(d)}}
+  const im=$('img',pbody);im.onerror=()=>{if(/\.jpg$/.test(im.getAttribute('src'))){im.src=im.getAttribute('src').replace(/\.jpg$/,'.png');return}const d=document.createElement('div');d.className='miss';d.innerHTML=`This photo hasn't been added yet.<br><small>Grown-ups: put <b>img/${esc(file)}</b> next to this page.</small>`;im.replaceWith(d)}}
 $$('.card').forEach(cd=>{const id=cd.parentElement.id;if(photoFor(id)||id==='nova'||id==='hole'){const b=document.createElement('button');b.className='btn photo';b.textContent='Real photo';b.onclick=()=>showPhoto(id);$('.btns',cd).append(b)}});
 {const hb=document.createElement('button');hb.className='btn';hb.textContent='Try another star ↑';hb.onclick=()=>$('#nebula').scrollIntoView({behavior:calm?'auto':'smooth'});$('#hole .btns').append(hb)}
 

@@ -1,6 +1,6 @@
 # Photos for the "Real photo" buttons
 
-Save each image into this `img/` folder with exactly the file name shown. A medium-size JPEG (about 1000-2000 px wide) is plenty. The credits are already printed under each photo in the page.
+Save each image into this `img/` folder with exactly the file name shown. A `.png` with the same name works too (for example `deep-field.png`). A medium-size JPEG (about 1000-2000 px wide) is plenty. The credits are already printed under each photo in the page.
 
 | File name | Picture | Where to get it | Credit |
 |---|---|---|---|
