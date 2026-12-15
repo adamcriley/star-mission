@@ -102,6 +102,10 @@ body[data-lv="3"] .panes{overflow-x:auto}
 body:not([data-lv="3"]) .nav{display:none}
 .lv3{display:none}body[data-lv="3"] .lv3{display:inline}body[data-lv="3"] .lv12{display:none}
 @media(max-width:520px){.next{right:10px}.nav{top:20%}}
+.stag{display:inline-flex;align-items:center;gap:6px;margin:0 52px 10px 0;vertical-align:top;font:600 14px/1 Fredoka,sans-serif;padding:5px 10px;border-radius:999px;border:1.5px solid rgba(255,255,255,.35)}
+.chip:has(+ .stag){margin-right:6px}
+.stag i{display:inline-block;border-radius:50%}.stag[data-t=small] i{width:9px;height:9px;background:#ffd04a}.stag[data-t=medium] i{width:11px;height:11px;background:#d6e4ff}.stag[data-t=giant] i{width:13px;height:13px;background:#7ea7ff}
+body[data-lv="3"] .stag{font-size:12px;padding:4px 9px;margin-bottom:6px}
 .pick{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}.pick>span{font-weight:700;font-size:15px}
 .pick button{min-height:44px;display:inline-flex;align-items:center;gap:7px;padding:0 13px;border-radius:999px;border:2px solid rgba(255,255,255,.3);background:transparent;font-weight:700;font-size:15px}
 .pick button[aria-pressed=true]{background:var(--gold);color:#1d1400;border-color:var(--gold)}
@@ -795,7 +799,7 @@ function showPhoto(id){const ph=photoFor(id);if(!ph)return;const [file,cap,credi
   pbody.innerHTML=`<img src="img/${file}" alt="${esc(cap)}"><p class="cap">${esc(cap)}</p><p class="credit">Credit: ${esc(credit)}</p>`;
   const im=$('img',pbody);im.onerror=()=>{const cur=im.getAttribute('src'),nx=cur.endsWith('.webp')?cur.replace(/\.webp$/,'.jpg'):cur.endsWith('.jpg')?cur.replace(/\.jpg$/,'.png'):'';if(nx){im.src=nx;return}const d=document.createElement('div');d.className='miss';d.innerHTML=`This photo hasn't been added yet.<br><small>Grown-ups: put <b>img/${esc(file)}</b> next to this page.</small>`;im.replaceWith(d)}}
 $$('.card').forEach(cd=>{const id=cd.parentElement.id;if(photoFor(id)||id==='nova'||id==='hole'){const b=document.createElement('button');b.className='btn photo';b.textContent='Real photo';b.onclick=()=>showPhoto(id);$('.btns',cd).append(b)}});
-{const hb=document.createElement('button');hb.className='btn';hb.textContent='Try another star ↑';hb.onclick=()=>$('#nebula').scrollIntoView({behavior:calm?'auto':'smooth'});$('#hole .btns').append(hb)}
+{const hb=document.createElement('button');hb.className='btn other';hb.textContent='Try another star ↑';hb.onclick=()=>$('#nebula').scrollIntoView({behavior:calm?'auto':'smooth'});$('#hole .btns').append(hb)}
 
 /* ---------- quiz ---------- */
 const QK=[["How did the universe begin?",["With the Big Bang","With a supernova","With a black hole"]],["Where are stars born?",["In clouds of gas and dust","Inside black holes","On planets"]],
@@ -873,10 +877,14 @@ function applyStar(){$$('.pick button').forEach(b=>b.setAttribute('aria-pressed'
   SIDS.forEach(id=>{const d=(ALT[starType]&&ALT[starType][id])||GIANT[id],sec=$('#'+id),cd=$('.card',sec),ln=$('.line',cd);sec.dataset.name=d.name;$('.chip',cd).textContent=d.chip;ln.dataset.kid=d.kid;ln.dataset.sci=d.sci;$('.hint',cd).textContent=d.hint;
     const dp=$('.deep p',cd),mp=$('.morebox p',cd);dp.textContent=d.deep;wrap(dp);mp.textContent=d.more;wrap(mp);
     const o=S.find(x=>x.box.id===id);if(o){o.dd=id==='nova'&&starType==='small'?D.pn:id==='hole'&&starType==='small'?D.wd:id==='hole'&&starType==='medium'?D.pulsar:o.d;o.dd.init(o);o.hint0=d.hint}});
+  $$('.stag').forEach(t=>{t.dataset.t=starType;t.innerHTML=`<i></i>${starType[0].toUpperCase()+starType.slice(1)} star`});
   $('#boom').textContent=starType==='small'?'Shed the layers!':'Make it explode!';const sb=$('#sunbtn');sb.setAttribute('aria-pressed',false);sb.textContent='Show our Sun';
   setLevel();$$('button',dots).forEach((b,i)=>b.setAttribute('aria-label',stages[i].dataset.name))}
 $$('.pick button').forEach(b=>b.onclick=()=>{starType=b.dataset.t;store.set('sm-star',starType);applyStar();sfx.chime();const o=S.find(x=>x.box.id==='nebula');hint(o,`You picked a ${b.textContent.trim().toLowerCase()} star! Scroll down to follow its whole life.`)});
 $('#zoombtn').onclick=()=>D.size.go(S.find(x=>x.box.id==='size'));
+SIDS.forEach(id=>{const ch=$('#'+id+' .chip'),t=document.createElement('span');t.className='stag';ch.after(t)});
+const rank=b=>b.classList.contains('say')?0:b.classList.contains('more')?2:b.classList.contains('deeper')?3:b.classList.contains('photo')?4:b.classList.contains('other')?5:1;
+$$('.card .btns').forEach(row=>{[...row.children].map((b,i)=>[rank(b),i,b]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).forEach(([, ,b])=>row.append(b))});
 applyStar();
 }
 </script>
