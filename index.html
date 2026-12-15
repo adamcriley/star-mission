@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Star Mission</title>
+<meta name="claude:search" content="A scrolling space adventure for kids that follows the life of a star, from a glowing gas cloud to a baby star, a big blue star, a red supergiant, a supernova and a black hole. Each stage has a big animated scene to tap and play with, one short sentence with a read-aloud button that highlights each word, and a tell-me-more card for older readers. Hidden astronauts on every stage make it a scavenger hunt. Dark, starry, colorful space look.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Fredoka:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#f4f6ff;--soft:#c9d1f5;--gold:#ffcf4a;--card:rgba(8,11,34,.78)}
+*{box-sizing:border-box;min-width:0}
+html{background:#050816;scroll-snap-type:y mandatory}
+body{margin:0;color:var(--ink);font:18px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="astro" viewBox="0 0 40 48"><rect x="12" y="38" width="6" height="9" rx="3" fill="#dfe4f2"/><rect x="22" y="38" width="6" height="9" rx="3" fill="#dfe4f2"/><rect x="5" y="22" width="7" height="13" rx="3.5" fill="#cfd6e8"/><rect x="9" y="19" width="22" height="22" rx="8" fill="#eef1f9"/><rect x="28" y="22" width="7" height="13" rx="3.5" fill="#dfe4f2" transform="rotate(-25 31 22)"/><rect x="15" y="27" width="10" height="6" rx="2" fill="#e8453c"/><circle cx="20" cy="13" r="12" fill="#f6f8fd"/><ellipse cx="20" cy="14" rx="8.5" ry="6.5" fill="#ffcf4a"/><ellipse cx="17" cy="12" rx="2.5" ry="1.6" fill="#fff6d0"/></symbol>
+<symbol id="spk" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+</svg>
+
+<style>
+.top{position:fixed;top:0;inset-inline:0;z-index:20;display:flex;justify-content:flex-end;gap:8px;padding:10px 12px;pointer-events:none}
+.top>*{pointer-events:auto}
+.pill{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;border:2px solid rgba(255,255,255,.25);background:rgba(8,11,34,.7);font-size:16px;font-weight:700}
+.pill svg{width:22px;height:28px}
+.pill[aria-pressed=true]{background:var(--gold);color:#1d1400;border-color:var(--gold)}
+.dots{position:fixed;right:6px;top:50%;transform:translateY(-50%);z-index:20;display:grid;gap:2px}
+.dots button{width:30px;height:30px;border:0;background:none;display:grid;place-items:center;padding:0}
+.dots i{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.35);transition:.3s}
+.dots button[aria-current=true] i{background:var(--gold);transform:scale(1.5)}
+@media(max-width:520px){.top{gap:6px;padding:10px 8px}.pill{padding:0 9px;font-size:14px}.dots{display:none}}
+</style>
+<div class="top">
+  <button class="pill" id="patchbtn" aria-label="Mission patches"></button>
+  <span class="pill" id="count" title="Hidden astronauts found"><svg><use href="#astro"/></svg><b>0/13</b></span>
+  <button class="pill" id="lvl" aria-label="Reading level">Scientist</button>
+  <button class="pill" id="autobtn" aria-pressed="false"><span class="lvf">Auto-read</span><span class="lvs">Read</span></button>
+  <button class="pill" id="sndbtn" aria-pressed="false">Sound</button>
+</div>
+<nav class="dots" id="dots" aria-label="Stages"></nav>
+
+<style>
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.stage{position:relative;height:100svh;scroll-snap-stop:always;overflow:hidden;scroll-snap-align:start}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;-webkit-mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent);touch-action:manipulation;cursor:pointer}
+.card{position:fixed;z-index:15;left:16px;bottom:max(16px,env(safe-area-inset-bottom));width:min(560px,calc(100% - 32px));max-height:calc(100svh - 90px);overflow:auto;opacity:0;visibility:hidden;translate:0 28px;scale:.97;transition:opacity .2s,translate .2s,scale .2s,visibility 0s .2s;background:var(--card);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.14);border-radius:22px;padding:12px 16px 14px}
+.card.cur{opacity:1;visibility:visible;translate:0 0;scale:1;transition:opacity .3s .12s,translate .5s .12s cubic-bezier(.2,1.4,.4,1),scale .5s .12s cubic-bezier(.2,1.4,.4,1),visibility 0s}
+@media (orientation:landscape) and (min-width:900px){.card{left:20px;width:min(400px,36vw);bottom:20px}}
+body[data-lv="3"] .card{width:min(600px,calc(100% - 32px))}
+@media (orientation:landscape) and (min-width:900px){body[data-lv="3"] .card{width:min(440px,38vw)}}
+body[data-lv="3"] .line{font-size:clamp(17px,2.3vw,21px);line-height:1.3}
+body[data-lv="3"] .chip{font-size:13px;padding:5px 10px;margin-bottom:6px}
+body[data-lv="3"] .hint{font-size:14px}
+body[data-lv="3"] .deep{margin-top:8px;padding-top:8px}
+body[data-lv="3"] .deep p,body[data-lv="3"] .morebox p{font-size:14px;line-height:1.45;margin:0 0 6px}
+body[data-lv="3"] .btns{margin-top:8px;gap:6px}
+body[data-lv="3"] .btn{min-height:44px;font-size:14px;padding:0 12px}
+body[data-lv="3"] .say{width:44px;height:44px}
+
+body[data-lv="3"] h1,body[data-lv="3"] h2{font-size:clamp(24px,4vw,32px)}
+.tog{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);font-size:24px;line-height:1;font-weight:700}
+.card.min .deep,.card.min .line,.card.min .hint,.card.min .morebox,.card.min .name,.card.min h1,.card.min h2,.card.min .more{display:none}
+.card.min{width:auto}.card.min .btns{margin-top:8px}
+.say{font-size:0!important;width:52px;height:52px;padding:0!important;justify-content:center}.say svg{width:28px;height:28px}
+.chip{display:inline-block;margin-right:52px;font:600 15px/1 Fredoka,sans-serif;color:#1d1400;background:var(--gold);border-radius:999px;padding:6px 12px;margin-bottom:10px}
+.line{font-weight:700;font-size:clamp(20px,3vw,26px);line-height:1.3;margin:0}
+.w{border-radius:6px;transition:background .15s,color .15s}
+.w.on{background:var(--gold);color:#1d1400;box-shadow:0 0 0 3px var(--gold)}
+.hint{margin:4px 0 0;font-size:16px;color:var(--soft);min-height:1.5em}
+.btns{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 15px;border-radius:999px;border:2px solid rgba(255,255,255,.3);background:transparent;font-weight:700;font-size:16px}
+.btn svg{width:24px;height:24px}
+.btn.main{background:var(--gold);border-color:var(--gold);color:#1d1400}
+.btn.on{box-shadow:0 0 0 4px rgba(255,207,74,.45)}
+.deep{margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.15)}
+.deep p{margin:0 0 8px;font-size:15px;line-height:1.5;color:#dfe4ff}
+.deep .btn{min-height:44px;font-size:14px}
+.morebox{margin:0}.say2{display:none!important}
+.card.more-on .line,.card.deep-on .line{display:none}
+.deep{display:none!important}.card.deep-on .deep{display:block!important;margin:0!important;padding:0!important;border:0!important}.say3{display:none!important}
+.card.deep-on .deep p{animation:swapIn .35s ease-out;color:#e6ebff}
+body:not([data-lv="3"]) .deeper{display:none}
+.morebox p{font-weight:700;font-size:clamp(17px,2.4vw,21px)!important;line-height:1.35!important;margin:0!important;color:#ffe9a8}
+.line,.morebox p{animation:swapIn .35s ease-out}
+@keyframes swapIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.morebox p{margin:0 0 10px;font-size:17px;line-height:1.55}
+.astro{position:absolute;z-index:5;width:max(44px,var(--aw,52px));height:max(48px,calc(var(--aw,52px)*1.15));padding:0;display:grid;place-items:center;border:0;background:none;opacity:calc(.8*var(--f,1));animation:float 5s ease-in-out infinite alternate}
+.astro svg{width:var(--aw,52px);height:calc(var(--aw,52px)*1.15)}
+.lvs{display:none}@media(max-width:520px){.lvf{display:none}.lvs{display:inline}}
+.panes{position:absolute;inset:0;display:flex;overflow-x:hidden;scroll-snap-type:x mandatory;scrollbar-width:none}.panes::-webkit-scrollbar{display:none}
+body[data-lv="3"] .panes{overflow-x:auto}
+.pane{position:relative;flex:0 0 100%;height:100%;scroll-snap-align:start;scroll-snap-stop:always}
+.nav{position:absolute;top:32%;z-index:6;display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;padding:0;font-weight:700;font-size:14px;color:var(--ink);text-shadow:0 1px 4px #000}
+.nav b{width:56px;height:56px;border-radius:50%;background:var(--gold);color:#1d1400;display:grid;place-items:center;font-size:34px;line-height:1;text-shadow:none}
+.prev{left:10px}.next{right:44px}@media (orientation:landscape) and (min-width:900px){.prev{left:calc(min(440px,38vw) + 40px)}}.nav:disabled{visibility:hidden}
+body:not([data-lv="3"]) .nav{display:none}
+.lv3{display:none}body[data-lv="3"] .lv3{display:inline}body[data-lv="3"] .lv12{display:none}
+@media(max-width:520px){.next{right:10px}.nav{top:20%}}
+.pick{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}.pick>span{font-weight:700;font-size:15px}
+.pick button{min-height:44px;display:inline-flex;align-items:center;gap:7px;padding:0 13px;border-radius:999px;border:2px solid rgba(255,255,255,.3);background:transparent;font-weight:700;font-size:15px}
+.pick button[aria-pressed=true]{background:var(--gold);color:#1d1400;border-color:var(--gold)}
+.pick i{display:inline-block;border-radius:50%}.pick [data-t=small] i{width:10px;height:10px;background:#ffd04a}.pick [data-t=medium] i{width:14px;height:14px;background:#d6e4ff}.pick [data-t=giant] i{width:19px;height:19px;background:#7ea7ff}
+.toasts{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:30;display:grid;gap:8px;pointer-events:none;width:max-content;max-width:calc(100% - 24px)}
+.toast{pointer-events:auto;cursor:pointer;display:flex;gap:10px;align-items:center;background:#0d1236;border:2px solid var(--gold);border-radius:18px;padding:6px 18px 6px 6px;animation:tin .55s cubic-bezier(.2,1.4,.4,1)}
+.toast svg{width:50px;height:50px;flex:none}.toast small{display:block;color:var(--soft);font-size:13px}.toast b{font-size:17px}.toast.out{opacity:0;transition:opacity .5s}
+@keyframes tin{from{opacity:0;transform:translateY(-16px) scale(.9)}}
+.panel{position:fixed;inset:0;z-index:40;background:rgba(2,4,14,.75);display:grid;place-items:center;padding:16px}.panel[hidden]{display:none}
+.pbox{position:relative;width:min(680px,100%);max-height:calc(100svh - 32px);overflow:auto;background:#0b1030;border:1px solid rgba(255,255,255,.18);border-radius:22px;padding:20px;animation:tin .4s cubic-bezier(.2,1.3,.4,1)}
+.pbox h3{font:600 26px/1.1 Fredoka,sans-serif;color:var(--gold);margin:0 52px 14px 0}
+.pclose{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:none;font-size:26px;line-height:1}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:14px;margin-bottom:16px}
+.patch{text-align:center;display:grid;justify-items:center;align-content:start;gap:4px}.patch svg{width:72px;height:72px}.patch b{font-size:15px;line-height:1.2}.patch small{font-size:13px;color:var(--soft);line-height:1.3}.patch.locked b{color:#8a93ad}
+.pbox img{width:100%;height:auto;max-height:62svh;object-fit:contain;border-radius:12px;background:#000;display:block}
+.cap{margin:10px 0 2px;font-weight:700}.credit{margin:0;font-size:13px;color:var(--soft)}
+.miss{padding:34px 16px;text-align:center;border:2px dashed rgba(255,255,255,.25);border-radius:12px;color:var(--soft)}
+.qn{margin:0;color:var(--soft);font-size:14px}.qrow{display:flex;gap:10px;align-items:flex-start}.qq{flex:1;font-weight:700;font-size:clamp(20px,3vw,24px);line-height:1.3;margin:4px 0 0}
+.qopts{display:grid;gap:8px;margin-top:14px}.qopt{min-height:52px;text-align:left;padding:10px 16px;border-radius:14px;border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.05);font-weight:700;font-size:17px}
+.qopt.ok{background:#1f7a4a;border-color:#3fd28a}.qopt.no{background:#7a1f2a;border-color:#ff6b7a}.qopt:disabled{cursor:default;opacity:1}
+.qfb{min-height:1.5em;font-weight:700;margin:12px 0 0}body.noscroll{overflow:hidden}
+.astro.got{animation:got .9s ease-in forwards}
+@keyframes float{from{transform:translateY(-6px) rotate(-12deg)}to{transform:translateY(8px) rotate(14deg)}}
+@keyframes got{40%{transform:scale(1.8) rotate(0);opacity:1}100%{transform:scale(.2) translateY(-200px);opacity:0}}
+.name{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:2px 0 8px}
+.name label{font-weight:700}
+.name input{font-size:18px;min-height:48px;width:min(240px,100%);padding:0 14px;border-radius:14px;border:2px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08)}
+h1,h2{margin-right:52px!important;font:600 clamp(28px,5vw,42px)/1.05 Fredoka,sans-serif;margin:0 0 8px;color:var(--gold)}
+</style>
+
+<canvas id="bg" aria-hidden="true"></canvas>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<div class="panel" id="panel" hidden><div class="pbox" role="dialog" aria-modal="true" aria-labelledby="ptitle"><button class="pclose" aria-label="Close">×</button><h3 id="ptitle"></h3><div id="pbody"></div></div></div>
+<main>
+<section class="stage" id="launch" data-name="Launch">
+  <canvas></canvas>
+  <button class="astro" data-id="a0" aria-label="A hidden astronaut! Tap to collect"><svg><use href="#astro"/></svg></button>
+  <div class="card">
+    <h1 id="title">Star Mission</h1>
+    <div class="name"><label for="nm">Your name, Captain:</label><input id="nm" autocomplete="off" maxlength="16" placeholder="Type it here"></div>
+    <p class="line read" data-sci="Mission: travel 13.8 billion years, from the Big Bang to the end of time.">Let's travel from the Big Bang all the way to the end of time!</p>
+    <p class="hint">Tap the rocket! Find the hidden astronauts too.</p>
+    <div class="deep" hidden><p class="read">We start at the Big Bang and watch the first atoms, stars and galaxies form. Then we follow one giant star, about 20 times the mass of the Sun, from birth to black hole. Finally we look at how the universe itself might end. Scientists are still working out which ending is right.</p><button class="btn say3"><svg><use href="#spk"/></svg>Read this</button></div>
+    <div class="btns"><button class="btn main say"><svg><use href="#spk"/></svg>Read to me</button><button class="btn" id="go">Start the mission ↓</button></div>
+  </div>
+</section>
+
+<section class="stage" id="bang" data-name="The Big Bang">
+  <canvas></canvas>
+  <button class="astro" data-id="a7" aria-label="A hidden astronaut! Tap to collect"><svg><use href="#astro"/></svg></button>
+  <div class="card">
+    <span class="chip">Stage 1 · The Big Bang</span>
+    <p class="line read" data-sci="13.8 billion years ago, the universe was tiny, hot and dense. Then space began to stretch.">Everything began with the Big Bang, almost 14 billion years ago!</p>
+    <p class="hint">Tap to start the universe!</p>
+    <div class="deep" hidden><p class="read">In the first tiny fraction of a second, space may have grown faster than light in a burst called inflation. The Big Bang was not an explosion into empty space: space itself began stretching, everywhere at once. Within about three minutes, protons and neutrons joined to make the first nuclei of hydrogen, helium and a little lithium.</p><button class="btn say3"><svg><use href="#spk"/></svg>Read this</button></div>
+    <div class="btns"><button class="btn main say"><svg><use href="#spk"/></svg>Read to me</button><button class="btn more" aria-expanded="false">Tell me more</button></div>
+    <div class="morebox" hidden><p class="read">Galaxies are still moving away from each other today. Edwin Hubble noticed this in 1929, and that clue helped scientists figure out the Big Bang happened.</p><button class="btn say2"><svg><use href="#spk"/></svg>Read this</button></div>
+  </div>
+</section>
+
+<section class="stage" id="light" data-name="First light">
+  <canvas></canvas>
+  <button class="astro" data-id="a8" aria-label="A hidden astronaut! Tap to collect"><svg><use href="#astro"/></svg></button>
+  <div class="card">
+    <span class="chip">Stage 2 · First light</span>
+    <p class="line read" data-sci="After 380,000 years, the universe cooled enough for atoms to form. Light broke free, and we can still detect it today.">At first the universe was a hot, glowing fog. When it cooled, light could finally travel!</p>
+    <p class="hint">Tap to cool the universe down!</p>
+    <div class="deep" hidden><p class="read">Before then, free electrons bounced light around like fog. At about 3,000 kelvin, electrons joined nuclei to make neutral atoms, and the universe became see-through. That ancient light has been stretched by expansion into microwaves only 2.7 degrees above absolute zero. It is called the cosmic microwave background, and its tiny ripples were the seeds of galaxies.</p><button class="btn say3"><svg><use href="#spk"/></svg>Read this</button></div>
+    <div class="btns"><button class="btn main say"><svg><use href="#spk"/></svg>Read to me</button><button class="btn more" aria-expanded="false">Tell me more</button></div>
+    <div class="morebox" hidden><p class="read">A tiny bit of the fuzzy static on old TVs came from this leftover light from the Big Bang!</p><button class="btn say2"><svg><use href="#spk"/></svg>Read this</button></div>
+  </div>
+</section>
+
+<section class="stage" id="first" data-name="First stars">
+  <canvas></canvas>
+  <button class="astro" data-id="a9" aria-label="A hidden astronaut! Tap to collect"><svg><use href="#astro"/></svg></button>
+  <div class="card">
+    <span class="chip">Stage 3 · First stars</span>
+    <p class="line read" data-sci="About 100 to 200 million years later, the first stars lit up. They were huge and made of only hydrogen and helium.">Gravity pulled gas together into the very first stars and galaxies.</p>
+    <p class="hint">Tap the glowing knots to light the first stars!</p>
+    <div class="deep" hidden><p class="read">Invisible dark matter, about five times more common than normal matter, formed a giant cosmic web. Gas fell into the knots of the web and became the first stars, which may have had hundreds of times the Sun's mass. Their explosions made the first carbon, oxygen and iron. The James Webb Space Telescope has spotted galaxies from less than 300 million years after the Big Bang.</p><button class="btn say3"><svg><use href="#spk"/></svg>Read this</button></div>
+    <div class="btns"><button class="btn main say"><svg><use href="#spk"/></svg>Read to me</button><button class="btn more" aria-expanded="false">Tell me more</button></div>
+    <div class="morebox" hidden><p class="read">Looking far into space means looking back in time. Light from the farthest galaxies has traveled for over 13 billion years to reach us. Next, let's zoom in and follow one star through its whole life.</p><button class="btn say2"><svg><use href="#spk"/></svg>Read this</button></div>
+  </div>
+</section>
+
+<section class="stage" id="nebula" data-name="Star nursery">
+  <canvas></canvas>
+  <button class="astro" data-id="a1" aria-label="A hidden astronaut! Tap to collect"><svg><use href="#astro"/></svg></button>
+  <div class="card">
+    <span class="chip">Stage 4 · Star nursery</span>
+    <p class="line read" data-sci="A nebula is mostly hydrogen gas. Gravity pulls clumps of it together.">Stars are born inside giant clouds of gas and dust.</p>
+    <p class="hint">Tap the cloud to make baby stars!</p>
+    <div class="pick" role="group" aria-label="Pick your star"><span>Pick your star:</span><button data-t="small"><i></i>Small</button><button data-t="medium"><i></i>Medium</button><button data-t="giant"><i></i>Giant</button></div>
+    <div class="deep" hidden><p class="read">Giant molecular clouds can hold enough gas to make up to millions of Suns, at only 10 to 20 degrees above absolute zero. A nudge, like the shock wave from a nearby supernova, can make denser clumps collapse under their own gravity. One cloud usually forms a whole cluster of stars at once.</p><button class="btn say3"><svg><use href="#spk"/></svg>Read this</button></div>
+    <div class="btns"><button class="btn main say"><svg><use href="#spk"/></svg>Read to me</button><button class="btn more" aria-expanded="false">Tell me more</button></div>
+    <div class="morebox" hidden><p class="read">A cloud like this is called a nebula. Some are so wide that light takes years to cross them. The Orion Nebula is a real star nursery. You can spot it with binoculars on a winter night.</p><button class="btn say2"><svg><use href="#spk"/></svg>Read this</button></div>
+  </div>
+</section>
+
+<section class="stage" id="baby" data-name="Baby star">
+  <canvas></canvas>
+  <button class="astro" data-id="a2" aria-label="A hidden astronaut! Tap to collect"><svg><use href="#astro"/></svg></button>
+  <div class="card">
+    <span class="chip">Stage 5 · Baby star</span>
+    <p class="line read" data-sci="At 10 million degrees, hydrogen fuses into helium. The star ignites!">Gravity squeezes the gas into a ball. It gets hot and starts to glow.</p>
+    <p class="hint">Tap to feed it gas! 0 / 5</p>
+    <div class="deep" hidden><p class="read">A collapsing clump becomes a protostar, wrapped in a spinning disk of leftover gas that can later form planets. Jets can shoot out from its poles. When the core reaches about 10 million kelvin, hydrogen nuclei fuse into helium, and the outward push from fusion stops the collapse. The star has joined the main sequence.</p><button class="btn say3"><svg><use href="#spk"/></svg>Read this</button></div>
+    <div class="btns"><button class="btn main say"><svg><use href="#spk"/></svg>Read to me</button><button class="btn more" aria-expanded="false">Tell me more</button></div>
+    <div class="morebox" hidden><p class="read">As gravity pulls the gas in, the middle gets hotter and hotter. At about 10 million degrees, tiny hydrogen atoms start smashing together to make helium. That is called fusion, and it is what makes a star shine.</p><button class="btn say2"><svg><use href="#spk"/></svg>Read this</button></div>
+  </div>
+</section>
+
+<section class="stage" id="blue" data-name="Big blue star">
+  <canvas></canvas>
+  <button class="astro" data-id="a3" aria-label="A hidden astronaut! Tap to collect"><svg><use href="#astro"/></svg></button>
+  <div class="card">
+    <span class="chip">Stage 6 · Big blue star</span>
+    <p class="line read" data-sci="This star has 20 times the Sun's mass. Its surface is about 30,000 degrees.">Big stars burn very hot and very fast. Hot stars look blue!</p>
+    <p class="hint">Tap the star to make a flare!</p>
+    <div class="deep" hidden><p class="read">Heavier stars have hotter, denser cores, so they burn fuel much faster. A star of 20 solar masses shines tens of thousands of times brighter than the Sun and lasts only about 10 million years. Its surface, around 30,000 kelvin, gives off mostly blue and ultraviolet light. Astronomers call it an O-type star.</p><button class="btn say3"><svg><use href="#spk"/></svg>Read this</button></div>
+    <div class="btns"><button class="btn main say"><svg><use href="#spk"/></svg>Read to me</button><button class="btn" id="sunbtn" aria-pressed="false">Show our Sun</button><button class="btn more" aria-expanded="false">Tell me more</button></div>
+    <div class="morebox" hidden><p class="read">Our Sun will shine for about 10 billion years. A star 20 times heavier uses up its fuel in only about 10 million years. Big stars live fast!</p><button class="btn say2"><svg><use href="#spk"/></svg>Read this</button></div>
+  </div>
+</section>
+
+<section class="stage" id="red" data-name="Red supergiant">
+  <canvas></canvas>
+  <button class="astro" data-id="a4" aria-label="A hidden astronaut! Tap to collect"><svg><use href="#astro"/></svg></button>
+  <div class="card">
+    <span class="chip">Stage 7 · Red supergiant</span>
+    <p class="line read" data-sci="Its core runs out of hydrogen. It fuses heavier elements and swells hundreds of times bigger.">When its fuel runs low, the star puffs up huge and red.</p>
+    <p class="hint">Tap to puff it up!</p>
+    <div class="deep" hidden><p class="read">When hydrogen runs out in the core, the core shrinks and heats up until helium fuses into carbon and oxygen. The outer layers swell and cool to about 3,500 kelvin, which looks red. Inside, the star builds onion-like shells that fuse heavier elements: neon, oxygen, silicon and finally iron. Fusing iron uses up energy instead of releasing it, so the star's power runs out.</p><button class="btn say3"><svg><use href="#spk"/></svg>Read this</button></div>
+    <div class="btns"><button class="btn main say"><svg><use href="#spk"/></svg>Read to me</button><button class="btn more" aria-expanded="false">Tell me more</button></div>
+    <div class="morebox" hidden><p class="read">Betelgeuse, the red star at Orion's shoulder, is a red supergiant. If it sat where our Sun is, it would swallow Mercury, Venus, Earth and Mars.</p><button class="btn say2"><svg><use href="#spk"/></svg>Read this</button></div>
+  </div>
+</section>
+
+<section class="stage" id="nova" data-name="Supernova">
+  <canvas></canvas>
+  <button class="astro" data-id="a5" aria-label="A hidden astronaut! Tap to collect"><svg><use href="#astro"/></svg></button>
+  <div class="card">
+    <span class="chip">Stage 8 · Supernova</span>
+    <p class="line read" data-sci="The iron core collapses in under a second. The rebound blasts the star apart.">Then the star explodes! This giant blast is called a supernova.</p>
+    <p class="hint">Press the button. Get ready!</p>
+    <div class="deep" hidden><p class="read">Once the iron core grows past about 1.4 times the Sun's mass, nothing can hold it up. It collapses in under a second at up to a quarter of the speed of light, crushing protons and electrons into neutrons and releasing a flood of neutrinos. The falling layers rebound and blast outward as a Type II supernova. Many elements heavier than iron are forged in blasts like this and in neutron star collisions.</p><button class="btn say3"><svg><use href="#spk"/></svg>Read this</button></div>
+    <div class="btns"><button class="btn main say"><svg><use href="#spk"/></svg>Read to me</button><button class="btn" id="boom">Make it explode!</button><button class="btn more" aria-expanded="false">Tell me more</button></div>
+    <div class="morebox" hidden><p class="read">For a few weeks, one supernova can shine brighter than a whole galaxy. The blast throws iron and other stuff out into space. The iron in your blood was made in exploding stars!</p><button class="btn say2"><svg><use href="#spk"/></svg>Read this</button></div>
+  </div>
+</section>
+
+<section class="stage" id="hole" data-name="Black hole">
+  <canvas></canvas>
+  <button class="astro" data-id="a6" aria-label="A hidden astronaut! Tap to collect"><svg><use href="#astro"/></svg></button>
+  <div class="card">
+    <span class="chip">Stage 9 · Black hole</span>
+    <p class="line read" data-sci="The core is crushed so small that escaping would mean going faster than light. Its edge is the event horizon.">What is left can squeeze into a black hole. Nothing gets out. Not even light!</p>
+    <p class="hint">Tap anywhere to feed the black hole!</p>
+    <div class="deep" hidden><p class="read">If the leftover core has more than about 3 times the Sun's mass, nothing can stop it collapsing into a black hole. The event horizon of a 10-solar-mass black hole would be only about 60 kilometers across. Gas spiraling in forms a hot accretion disk that glows in X-rays, which is how astronomers find black holes. The bright ring around the shadow is light bent by gravity, as Einstein's general relativity predicts.</p><button class="btn say3"><svg><use href="#spk"/></svg>Read this</button></div>
+    <div class="btns"><button class="btn main say"><svg><use href="#spk"/></svg>Read to me</button><button class="btn more" aria-expanded="false">Tell me more</button></div>
+    <div class="morebox" hidden><p class="read">Only the very biggest stars make black holes. Things that fall in get stretched like noodles. Scientists really call it spaghettification! In 2019, scientists shared the first picture of a black hole.</p><button class="btn say2"><svg><use href="#spk"/></svg>Read this</button></div>
+  </div>
+</section>
+
+<section class="stage" id="home" data-name="Our galaxy today">
+  <canvas></canvas>
+  <button class="astro" data-id="a10" aria-label="A hidden astronaut! Tap to collect"><svg><use href="#astro"/></svg></button>
+  <div class="card">
+    <span class="chip">Stage 10 · Our galaxy today</span>
+    <p class="line read" data-sci="The Milky Way has 100 to 400 billion stars. A giant black hole called Sagittarius A* sits at its center.">Today our galaxy has billions of stars. Every one has a life story!</p>
+    <p class="hint">Our Sun is one tiny dot somewhere in here!</p>
+    <div class="deep" hidden><p class="read">The Milky Way is a barred spiral galaxy about 100,000 light-years across, and the Sun takes about 230 million years to circle its center once. Sagittarius A* has about 4 million times the Sun's mass, and its first image was released in 2022. The galaxy keeps recycling: supernovas seed new clouds with heavy elements, and new stars and planets form from them.</p><button class="btn say3"><svg><use href="#spk"/></svg>Read this</button></div>
+    <div class="btns"><button class="btn main say"><svg><use href="#spk"/></svg>Read to me</button><button class="btn more" aria-expanded="false">Tell me more</button></div>
+    <div class="morebox" hidden><p class="read">Our Sun is a smaller star, so it will not become a black hole. In about 5 billion years it will puff up into a red giant. Then it will shrink into a small, dim star called a white dwarf.</p><button class="btn say2"><svg><use href="#spk"/></svg>Read this</button></div>
+  </div>
+</section>
+
+<section class="stage" id="size" data-name="How big is it?">
+  <canvas></canvas>
+  <button class="astro" data-id="a12" aria-label="A hidden astronaut! Tap to collect"><svg><use href="#astro"/></svg></button>
+  <div class="card">
+    <span class="chip">Stage 11 · How big is it?</span>
+    <p class="line read" data-sci="Let's compare sizes, from Earth all the way out to the whole Milky Way.">Space is HUGE! Tap to zoom out from Earth to our whole galaxy.</p>
+    <p class="hint">This is Earth, about 12,700 kilometers wide. Tap to zoom out!</p>
+    <div class="deep" hidden><p class="read">Space is so big that astronomers measure it in light-years: the distance light travels in one year, about 9.5 trillion kilometers. If Earth were a grain of sand, the Sun would be a grapefruit about 12 meters away, and the nearest star would be another grapefruit about 3,000 kilometers away.</p><button class="btn say3"><svg><use href="#spk"/></svg>Read this</button></div>
+    <div class="btns"><button class="btn main say"><svg><use href="#spk"/></svg>Read to me</button><button class="btn" id="zoombtn">Zoom out</button><button class="btn more" aria-expanded="false">Tell me more</button></div>
+    <div class="morebox" hidden><p class="read">Light from the Sun takes about 8 minutes to reach Earth. Light from the far side of our galaxy takes about 100,000 years!</p><button class="btn say2"><svg><use href="#spk"/></svg>Read this</button></div>
+  </div>
+</section>
+
+<section class="stage" id="end" data-name="The end of time">
+  <button class="astro" data-id="a11" aria-label="A hidden astronaut! Tap to collect"><svg><use href="#astro"/></svg></button>
+  <div class="panes">
+    <div class="pane" id="heat">
+      <canvas></canvas>
+      <div class="card">
+    <span class="chip">Stage 12 · <span class="lv12">The end of time</span><span class="lv3">Ending 1 of 3: Heat death</span></span>
+    <p class="line read" data-sci="If space keeps expanding forever, stars burn out and the universe ends cold and dark. This is the heat death.">Far, far in the future, the stars will slowly burn out. The universe will get dark and cold.</p>
+    <p class="hint">Tap to fast-forward time!</p>
+    <div class="deep" hidden><p class="read">If dark energy stays steady, expansion speeds up forever. New stars stop forming in about 100 trillion years as gas runs out. After that, black holes slowly evaporate by giving off Hawking radiation; the biggest take around 10 to the 100th power years. In the end the universe is cold, dark and evenly spread out, with no energy left to make anything happen.</p><button class="btn say3"><svg><use href="#spk"/></svg>Read this</button></div>
+    <div class="btns"><button class="btn main say"><svg><use href="#spk"/></svg>Read to me</button><button class="btn more" aria-expanded="false">Tell me more</button></div>
+    <div class="morebox" hidden><p class="read">Don't worry: this is unimaginably far away. Even a trillion years is about 70 times longer than the universe has existed so far!</p><button class="btn say2"><svg><use href="#spk"/></svg>Read this</button></div>
+  </div>
+    </div>
+    <div class="pane" id="rip">
+      <canvas></canvas>
+      <div class="card">
+    <span class="chip">Stage 12 · Ending 2 of 3: Big Rip</span>
+    <p class="line read" data-sci="If dark energy keeps growing stronger, it could rip apart galaxies, then stars, then atoms. This is the Big Rip.">If dark energy gets stronger and stronger, it could rip apart galaxies, stars and even atoms.</p>
+    <p class="hint">Tap to start the Big Rip!</p>
+    <div class="deep" hidden><p class="read">Dark energy is the mysterious push that makes the universe expand faster and faster. If its strength grows over time, it would eventually beat every other force. First galaxies would be torn apart, then solar systems, then planets, and finally atoms themselves. In one example model, this happens about 22 billion years from now. Current measurements make it unlikely, but not impossible.</p><button class="btn say3"><svg><use href="#spk"/></svg>Read this</button></div>
+    <div class="btns"><button class="btn main say"><svg><use href="#spk"/></svg>Read to me</button><button class="btn more" aria-expanded="false">Tell me more</button></div>
+    <div class="morebox" hidden><p class="read">Before the very end, the night sky would empty out as other galaxies were pushed too far away to see.</p><button class="btn say2"><svg><use href="#spk"/></svg>Read this</button></div>
+  </div>
+    </div>
+    <div class="pane" id="crunch">
+      <canvas></canvas>
+      <div class="card">
+    <span class="chip">Stage 12 · Ending 3 of 3: Big Crunch</span>
+    <p class="line read" data-sci="If dark energy fades, gravity could win. Expansion would stop and reverse, squeezing everything back together. This is the Big Crunch.">If gravity wins, the universe could stop growing and crunch back together.</p>
+    <p class="hint">Tap to start the Big Crunch!</p>
+    <div class="deep" hidden><p class="read">If dark energy weakens or flips, gravity takes over. Expansion slows, stops and turns around, pulling galaxies together until everything is crushed into a hot, dense state, like the Big Bang running backward. Some scientists wonder if that could spark a new Big Bang, an idea called the Big Bounce. Since 2024, measurements from the DESI survey have hinted that dark energy may be weakening, so this ending is getting a fresh look. The hints are not confirmed yet.</p><button class="btn say3"><svg><use href="#spk"/></svg>Read this</button></div>
+    <div class="btns"><button class="btn main say"><svg><use href="#spk"/></svg>Read to me</button><button class="btn more" aria-expanded="false">Tell me more</button></div>
+    <div class="morebox" hidden><p class="read">Scientists measure the universe's future by mapping millions of galaxies and seeing how fast space has stretched at different times.</p><button class="btn say2"><svg><use href="#spk"/></svg>Read this</button></div>
+  </div>
+    </div>
+  </div>
+  <button class="nav prev" aria-label="Previous ending"><b>‹</b><span></span></button>
+  <button class="nav next" aria-label="Next ending"><b>›</b><span></span></button>
+</section>
+
+<section class="stage" id="done" data-name="Mission complete">
+  <canvas></canvas>
+  <div class="card">
+    <h2 id="donet">Mission complete!</h2>
+    <p class="line read" data-sci="You crossed 13.8 billion years of history, plus trillions of years of possible future.">You traveled from the very beginning to the very end of time!</p>
+    <p class="hint" id="tally">You found 0 hidden astronauts.</p>
+    <div class="deep" hidden><p class="read">Everything you saw is based on real science: the leftover light from the Big Bang, the life cycle of giant stars, and measurements of dark energy. The beginning is very well tested. The ending is still an open question, and new telescopes are working on it right now.</p><button class="btn say3"><svg><use href="#spk"/></svg>Read this</button></div>
+    <div class="btns"><button class="btn main say"><svg><use href="#spk"/></svg>Read to me</button><button class="btn" id="again">Fly again ↑</button><button class="btn" id="quizbtn">Take the quiz</button><button class="btn" id="patches2">My patches</button><button class="btn" id="reset">New astronaut hunt</button><button class="btn more" aria-expanded="false">Tell me more</button></div>
+    <div class="morebox" hidden><p class="read">Scientists are still figuring out how the universe began and how it will end. Maybe you will be one of the people who solves it!</p><button class="btn say2"><svg><use href="#spk"/></svg>Read this</button></div>
+  </div>
+</section>
+</main>
+
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const TAU=Math.PI*2,rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,K=calm?.3:1;
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- sound (off until turned on) ---------- */
+let snd=false,ac=null;
+function tone(f,d,type='sine',vol=.07,to){if(!snd||!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,n);if(to)o.frequency.exponentialRampToValueAtTime(to,n+d);g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(vol,n+.03);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d+.05)}
+function rumble(d){if(!snd||!ac)return;const n=ac.currentTime,len=ac.sampleRate*d|0,b=ac.createBuffer(1,len,ac.sampleRate),ch=b.getChannelData(0);for(let i=0;i<len;i++)ch[i]=Math.random()*2-1;const s=ac.createBufferSource();s.buffer=b;const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=160;const g=ac.createGain();g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(.3,n+.5);g.gain.exponentialRampToValueAtTime(.001,n+d);s.connect(f).connect(g).connect(ac.destination);s.start(n)}
+const sfx={pop:()=>tone(rand(500,720),.15,'sine',.05),chime:()=>{tone(660,.4);setTimeout(()=>tone(990,.5),120)},whoosh:()=>tone(160,1.4,'triangle',.06,700),grow:()=>tone(200,.9,'sine',.05,320),flare:()=>tone(420,.5,'triangle',.04,820),boom:()=>{rumble(3.5);tone(80,3,'sine',.12,35)},gulp:()=>tone(320,.35,'sine',.07,60)};
+$('#sndbtn').onclick=e=>{snd=!snd;e.currentTarget.setAttribute('aria-pressed',snd);if(snd){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();sfx.chime()}catch(err){snd=false;e.currentTarget.setAttribute('aria-pressed',false)}}};
+
+/* ---------- read aloud with word highlighting ---------- */
+const wrap=el=>{el.innerHTML=el.textContent.trim().split(/\s+/).map(w=>`<span class="w">${esc(w)}</span>`).join(' ')};
+$$('.line[data-sci]').forEach(el=>el.dataset.kid=el.textContent.trim());
+let level=store.get('sm-level',2);if(![1,2,3].includes(level))level=2;const lv=$('#lvl');
+const LV=[,['Explorer','Lv 1',52],['Scientist','Lv 2',38],['Astrophysicist','Lv 3',26]];
+function setLevel(){const [full,short,aw]=LV[level];lv.innerHTML=`<span class="lvf">${full}</span><span class="lvs">${short}</span>`;lv.setAttribute('aria-label',`Level ${level}: ${full}. Tap to change.`);
+  document.body.style.setProperty('--aw',aw+'px');document.body.dataset.lv=level;const pn=$('#end .panes');if(pn&&level<3)pn.scrollLeft=0;$$('.line[data-sci]').forEach(el=>{el.textContent=level>1?el.dataset.sci:el.dataset.kid;wrap(el)});if(level<3)$$('.card').forEach(cd=>{if(cd.classList.contains('deep-on'))setView(cd,'main')})}
+lv.onclick=()=>{level=level%3+1;store.set('sm-level',level);setLevel();sfx.pop()};
+$$('.read').forEach(el=>{el.innerHTML=el.textContent.trim().split(/\s+/).map(w=>`<span class="w">${esc(w)}</span>`).join(' ')});
+const canSpeak='speechSynthesis' in window;let voice=null,fb=0,tok=0;
+function pick(){const v=speechSynthesis.getVoices();voice=v.find(x=>/^en/i.test(x.lang)&&/(Samantha|Google US English|Aria|Jenny|Natural)/.test(x.name))||v.find(x=>/^en[-_]US/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))||null}
+setLevel();
+let mini=store.get('sm-mini',false);
+$$('.card').forEach(cd=>{const b=document.createElement('button');b.className='tog';cd.prepend(b);b.onclick=()=>{mini=!mini;store.set('sm-mini',mini);setMini()}});
+function setMini(){$$('.card').forEach(cd=>{cd.classList.toggle('min',mini);const b=$('.tog',cd);b.textContent=mini?'+':'−';b.setAttribute('aria-label',mini?'Show the words':'Hide the words')})}
+setMini();
+if(canSpeak){pick();speechSynthesis.onvoiceschanged=pick}else{$$('.say,.say2,#autobtn').forEach(b=>b.hidden=true)}
+function clearHi(){clearInterval(fb);$$('.w.on').forEach(w=>w.classList.remove('on'));$$('.btn.on').forEach(b=>b.classList.remove('on'))}
+function say(el,btn){
+  if(!canSpeak)return;const my=++tok;speechSynthesis.cancel();clearHi();
+  const ws=$$('.w',el),st=[];let p=0;ws.forEach(w=>{st.push(p);p+=w.textContent.length+1});
+  const u=new SpeechSynthesisUtterance(ws.map(w=>w.textContent).join(' '));u.rate=.85;u.pitch=1.05;if(voice)u.voice=voice;
+  let got=false;const hi=i=>ws.forEach((w,j)=>w.classList.toggle('on',j===i));
+  u.onboundary=e=>{if(my!==tok||(e.name&&e.name!=='word'))return;got=true;clearInterval(fb);let i=0;while(i+1<st.length&&st[i+1]<=e.charIndex)i++;hi(i)};
+  u.onstart=()=>{if(my!==tok)return;btn&&btn.classList.add('on');setTimeout(()=>{if(got||my!==tok)return;let i=0;hi(0);fb=setInterval(()=>{if(++i>=ws.length){clearInterval(fb);return}hi(i)},340)},250)};
+  u.onend=u.onerror=()=>{if(my===tok)clearHi()};
+  speechSynthesis.speak(u);
+}
+$$('.say').forEach(b=>b.onclick=()=>{if(b.classList.contains('on')){tok++;speechSynthesis.cancel();clearHi();return}{const cd=b.closest('.card'),v=view(cd);say(v==='more'?$('.morebox p',cd):v==='deep'?$('.deep p',cd):$('.line',cd),b)}});
+$$('.say3').forEach(b=>b.onclick=()=>{if(b.classList.contains('on')){tok++;speechSynthesis.cancel();clearHi();return}say($('p',b.closest('.deep')),b)});
+$$('.say2').forEach(b=>b.onclick=()=>{if(b.classList.contains('on')){tok++;speechSynthesis.cancel();clearHi();return}say($('p',b.closest('.morebox')),b)});
+$$('.card').forEach(cd=>{const mb=$('.morebox',cd),ln=$('.line',cd);if(mb&&ln)ln.after(mb)});
+$$('.card').forEach(cd=>{const dp=$('.deep',cd),ln=$('.line',cd);if(dp&&ln){ln.after(dp);dp.hidden=false;const b=document.createElement('button');b.className='btn deeper';b.textContent='Go deeper';$('.say',cd).after(b)}});
+const view=cd=>cd.classList.contains('deep-on')?'deep':cd.classList.contains('more-on')?'more':'main';
+function setView(cd,v){const box=$('.morebox',cd),mb=$('.more',cd),db=$('.deeper',cd);cd.classList.toggle('more-on',v==='more');cd.classList.toggle('deep-on',v==='deep');if(box)box.hidden=v!=='more';
+  if(mb){mb.textContent=v==='more'?'← Back':'Tell me more';mb.setAttribute('aria-expanded',v==='more')}if(db){db.textContent=v==='deep'?'← Back':'Go deeper';db.setAttribute('aria-expanded',v==='deep')}}
+const setMore=(cd,on)=>setView(cd,on?'more':'main');
+function flip(b,v){const cd=b.closest('.card');if(canSpeak){tok++;speechSynthesis.cancel();clearHi()}setView(cd,view(cd)===v?'main':v)}
+$$('.more').forEach(b=>b.onclick=()=>flip(b,'more'));$$('.deeper').forEach(b=>b.onclick=()=>flip(b,'deep'));
+let auto=store.get('sm-auto',false);const ab=$('#autobtn');ab.setAttribute('aria-pressed',auto);
+ab.onclick=()=>{auto=!auto;store.set('sm-auto',auto);ab.setAttribute('aria-pressed',auto);if(auto&&curO)say($('.line',curO.box),$('.say',curO.box));else if(canSpeak){tok++;speechSynthesis.cancel();clearHi()}};
+
+/* ---------- name ---------- */
+const nm=$('#nm');
+function setName(){const n=nm.value.trim();$('#title').textContent=n?`Captain ${n}'s Star Mission`:'Star Mission';$('#donet').textContent=n?`Mission complete, Captain ${n}!`:'Mission complete!'}
+nm.value=store.get('sm-name','');setName();nm.oninput=()=>{store.set('sm-name',nm.value.trim());setName()};
+$('#go').onclick=()=>$('#bang').scrollIntoView({behavior:calm?'auto':'smooth'});
+$('#again').onclick=()=>$('#launch').scrollIntoView({behavior:calm?'auto':'smooth'});
+
+/* ---------- astronaut hunt ---------- */
+let found=store.get('sm-astros',[]);
+const place=b=>{b.style.left=rand(5,84)+'%';b.style.top=rand(11,42)+'%';b.style.animationDelay=-rand(0,5)+'s'};
+const NA=$$('.astro').length;
+function tally(){const n=found.length;$('#count b').textContent=`${n}/${NA}`;$('#tally').textContent=n>=NA?`You found all ${NA} hidden astronauts! Amazing!`:`You found ${n} of ${NA} hidden astronauts. Can you find them all?`}
+$$('.astro').forEach(b=>{place(b);b.hidden=found.includes(b.dataset.id);b.onclick=()=>{const id=b.dataset.id;if(found.includes(id))return;found.push(id);store.set('sm-astros',found);b.classList.add('got');sfx.chime();tally();if(found.length>=NA)setTimeout(()=>award('astros'),700);setTimeout(()=>{b.hidden=true;b.classList.remove('got')},900)}});
+$('#reset').onclick=()=>{found=[];store.set('sm-astros',found);$$('.astro').forEach(b=>{place(b);b.hidden=false});tally();sfx.chime()};
+tally();
+
+/* ---------- drawing helpers ---------- */
+function glow(c,x,y,r,stops){if(r<=0)return;const g=c.createRadialGradient(x,y,0,x,y,r);stops.forEach(([o,col])=>g.addColorStop(o,col));c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,TAU);c.fill()}
+const mix=(a,b,t)=>`rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join(',')})`;
+const starsOf=n=>Array.from({length:n},()=>({x:Math.random(),y:Math.random(),r:Math.random()**2*1.6+.35,p:rand(0,TAU)}));
+function drawStars(c,w,h,t,st){c.fillStyle='#fff';for(const s of st){c.globalAlpha=calm?.7:.45+.45*Math.sin(t*1.3+s.p*3);c.beginPath();c.arc(s.x*w,s.y*h,s.r,0,TAU);c.fill()}c.globalAlpha=1}
+function sparkle(o,x,y,n=10){for(let i=0;i<n;i++){const a=rand(0,TAU),v=rand(40,170);o.sp.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1})}}
+function drawSparks(o,c,dt){if(!o.sp.length)return;c.globalCompositeOperation='lighter';for(const p of o.sp){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.95;p.vy*=.95;p.l-=dt*1.4;const r=3*Math.max(0,p.l)+1;c.fillStyle=`rgba(255,226,140,${Math.max(0,p.l)})`;c.beginPath();c.moveTo(p.x,p.y-r*2);c.lineTo(p.x+r*.45,p.y-r*.45);c.lineTo(p.x+r*2,p.y);c.lineTo(p.x+r*.45,p.y+r*.45);c.lineTo(p.x,p.y+r*2);c.lineTo(p.x-r*.45,p.y+r*.45);c.lineTo(p.x-r*2,p.y);c.lineTo(p.x-r*.45,p.y-r*.45);c.closePath();c.fill()}o.sp=o.sp.filter(p=>p.l>0);c.globalCompositeOperation='source-over'}
+const hint=(o,t)=>{o.hint.textContent=t};
+
+function rocket(c,x,y,s,big,t){
+  c.save();c.translate(x,y);c.scale(s,s);
+  const fl=(big?80:36)+Math.sin(t*28)*(calm?0:4);const g=c.createLinearGradient(0,58,0,58+fl);g.addColorStop(0,'#fff6b0');g.addColorStop(.4,'#ffb02e');g.addColorStop(1,'rgba(255,80,0,0)');
+  c.fillStyle=g;c.beginPath();c.moveTo(-17,56);c.quadraticCurveTo(0,58+fl*1.25,17,56);c.fill();
+  c.fillStyle='#e8453c';c.beginPath();c.moveTo(-24,16);c.lineTo(-50,64);c.lineTo(-22,58);c.fill();c.beginPath();c.moveTo(24,16);c.lineTo(50,64);c.lineTo(22,58);c.fill();
+  c.fillStyle='#f2f4fb';c.beginPath();c.moveTo(0,-92);c.bezierCurveTo(36,-60,30,20,24,60);c.lineTo(-24,60);c.bezierCurveTo(-30,20,-36,-60,0,-92);c.fill();
+  c.save();c.clip();c.fillStyle='#e8453c';c.fillRect(-40,-96,80,40);c.fillStyle='#c9cfe0';c.fillRect(-40,46,80,16);c.restore();
+  c.fillStyle='#2b3d7a';c.beginPath();c.arc(0,-16,15,0,TAU);c.fill();c.fillStyle='#7fd0ff';c.beginPath();c.arc(0,-16,10.5,0,TAU);c.fill();c.fillStyle='rgba(255,255,255,.7)';c.beginPath();c.arc(-3.5,-19.5,3,0,TAU);c.fill();
+  c.restore();
+}
+function thing(c,type){ /* drawn around 0,0 at radius ~1 */
+  if(type==='rock'){c.fillStyle='#9a958f';c.beginPath();for(let i=0;i<9;i++){const a=i/9*TAU,r=.8+.25*Math.sin(i*2.7);c.lineTo(Math.cos(a)*r,Math.sin(a)*r)}c.closePath();c.fill();c.fillStyle='#6f6a66';c.beginPath();c.arc(.25,-.2,.22,0,TAU);c.arc(-.3,.3,.15,0,TAU);c.fill()}
+  else if(type==='comet'){const g=c.createLinearGradient(0,0,3,0);g.addColorStop(0,'rgba(170,220,255,.8)');g.addColorStop(1,'rgba(170,220,255,0)');c.fillStyle=g;c.beginPath();c.moveTo(0,-.7);c.lineTo(3,0);c.lineTo(0,.7);c.fill();c.fillStyle='#e6f6ff';c.beginPath();c.arc(0,0,.7,0,TAU);c.fill()}
+  else if(type==='satellite'){c.fillStyle='#3b6fd8';c.fillRect(-2.1,-.35,1.3,.7);c.fillRect(.8,-.35,1.3,.7);c.fillStyle='#ffcf4a';c.fillRect(-.6,-.6,1.2,1.2);c.strokeStyle='#ddd';c.lineWidth=.12;c.beginPath();c.moveTo(0,-.6);c.lineTo(0,-1.1);c.stroke()}
+  else if(type==='planet'){c.fillStyle='#ff9f5a';c.beginPath();c.arc(0,0,.8,0,TAU);c.fill();c.strokeStyle='#ffe3a8';c.lineWidth=.16;c.beginPath();c.ellipse(0,0,1.35,.38,-.3,0,TAU);c.stroke()}
+  else{c.fillStyle='#e8453c';c.beginPath();c.moveTo(-.4,-1);c.lineTo(.35,-1);c.lineTo(.35,.3);c.quadraticCurveTo(.4,.9,1.1,.8);c.quadraticCurveTo(1.3,1.25,.6,1.25);c.lineTo(-.1,1.2);c.quadraticCurveTo(-.45,1.1,-.4,.4);c.closePath();c.fill();c.fillStyle='#fff';c.fillRect(-.4,-.7,.75,.2);c.fillRect(-.4,-.3,.75,.2)}
+}
+const THINGS=[['rock','rock'],['comet','comet'],['satellite','satellite'],['planet','planet'],['sock','sock?!']];
+
+/* ---------- the scenes ---------- */
+const D={
+launch:{
+  init(o){o.s={fly:-9}},
+  draw(o,c,w,h,t){const s=o.s,{cx,cy,m}=o;
+    const er=Math.max(w,h)*.9,ey=o.top-14+er;
+    glow(c,cx,ey,er*1.08,[[.9,'rgba(90,170,255,.35)'],[1,'rgba(90,170,255,0)']]);
+    const g=c.createRadialGradient(cx-er*.25,ey-er*.8,er*.1,cx,ey,er);g.addColorStop(0,'#5cc0ff');g.addColorStop(.6,'#1f63d6');g.addColorStop(1,'#0b2a7a');c.fillStyle=g;c.beginPath();c.arc(cx,ey,er,0,TAU);c.fill();
+    c.fillStyle='rgba(60,190,120,.75)';for(const [a,r] of [[-1.72,.16],[-1.45,.11],[-1.92,.09]]){c.beginPath();c.ellipse(cx+Math.cos(a)*er*.97,ey+Math.sin(a)*er*.97,er*r*.5,er*.03,a+Math.PI/2,0,TAU);c.fill()}
+    const p=(t-s.fly)/2.4,flying=p>=0&&p<1;const off=flying?-Math.sin(p*Math.PI)*(cy+m*1.5):0;
+    const sc=m/125;o.r={x:cx,y:cy+off+(calm?0:Math.sin(t*1.6)*6),s:sc};rocket(c,o.r.x,o.r.y,sc,flying,t);
+  },
+  tap(o,x,y){const r=o.r;if(r&&Math.abs(x-r.x)<70*r.s&&y>r.y-100*r.s&&y<r.y+90*r.s){o.s.fly=o.t;sfx.whoosh();hint(o,'Whoosh! Now scroll down to start.')}else sfx.pop()}
+},
+nebula:{
+  init(o){o.s={n:0,seeds:[],parts:[],blobs:Array.from({length:30},()=>({x:Math.random(),y:Math.random()*.85,r:rand(.12,.3),hue:[300,272,190,330,230][Math.random()*5|0],vx:rand(-.012,.012),vy:rand(-.006,.006)}))}},
+  draw(o,c,w,h,t,dt){const s=o.s,L=Math.max(w,h);c.globalCompositeOperation='lighter';
+    for(const b of s.blobs){b.x+=b.vx*dt*K;b.y+=b.vy*dt*K;if(b.x<-.2)b.x=1.2;if(b.x>1.2)b.x=-.2;if(b.y<-.2)b.y=1;if(b.y>1)b.y=-.2;glow(c,b.x*w,b.y*h,b.r*L,[[0,`hsla(${b.hue},90%,62%,.17)`],[1,`hsla(${b.hue},90%,50%,0)`]])}
+    for(const p of s.parts){p.k+=dt/1.1;const e=clamp(p.k,0,1)**2;c.fillStyle=`hsla(${p.h},90%,78%,${.9-e*.4})`;c.beginPath();c.arc(p.x0+(p.tx-p.x0)*e,p.y0+(p.ty-p.y0)*e,2.3,0,TAU);c.fill()}
+    s.parts=s.parts.filter(p=>p.k<1);
+    for(const sd of s.seeds){sd.a=Math.min(1,sd.a+dt*1.5);const r=(o.m/18)*(1+.25*Math.sin(t*2*K+sd.p))*sd.a;glow(c,sd.x*w,sd.y*h,r*4,[[0,'rgba(255,255,255,1)'],[.18,'rgba(255,236,180,.75)'],[1,'rgba(255,190,120,0)']])}
+    c.globalCompositeOperation='source-over'},
+  tap(o,x,y){const s=o.s;for(let i=0;i<40;i++){const a=rand(0,TAU),d=rand(40,150);s.parts.push({x0:x+Math.cos(a)*d,y0:y+Math.sin(a)*d,tx:x,ty:y,k:-rand(0,.3),h:[300,272,190,330][i%4]})}sfx.pop();
+    setTimeout(()=>{s.seeds.push({x:x/o.w,y:y/o.h,a:0,p:rand(0,TAU)});if(s.seeds.length>40)s.seeds.shift();s.n++;sfx.chime();if(s.n>=5)award('maker');hint(o,s.n===1?'You made a baby star! Make more!':`You made ${s.n} baby stars!`)},950)}
+},
+baby:{
+  init(o){o.s={lv:0,g:0,parts:[],disk:Array.from({length:240},()=>({a:rand(0,TAU),r:rand(1.4,3.3),z:rand(.6,1.4),h:rand(5,40)}))}},
+  draw(o,c,w,h,t,dt){const s=o.s,{cx,cy,m}=o,R=m*.2,tilt=.3;s.g+=(s.lv/5-s.g)*Math.min(1,dt*2);const g=s.g;
+    const disk=front=>{for(const d of s.disk){if(front===(Math.sin(d.a)>0)){c.fillStyle=`hsla(${d.h+g*25},90%,${50+g*20}%,.75)`;c.beginPath();c.arc(cx+Math.cos(d.a)*d.r*R,cy+Math.sin(d.a)*d.r*R*tilt,1.7*d.z,0,TAU);c.fill()}}};
+    for(const d of s.disk)d.a+=dt*K*.9/d.r;
+    disk(false);
+    glow(c,cx,cy,R*(2.2+g*3.5),[[0,`rgba(255,${190+g*65|0},${110+g*130|0},${.45+g*.5})`],[.3,`rgba(255,${110+g*100|0},60,${.2+g*.3})`],[1,'rgba(255,80,40,0)']]);
+    c.fillStyle=mix([150,52,40],[255,250,228],g);c.beginPath();c.arc(cx,cy,R*(.8+g*.25),0,TAU);c.fill();
+    for(const p of s.parts){p.k+=dt*1.1;const e=clamp(p.k,0,1)**2;c.fillStyle=`hsla(${p.h},90%,70%,.85)`;c.beginPath();c.arc(p.x+(cx-p.x)*e,p.y+(cy-p.y)*e,2.4,0,TAU);c.fill()}
+    s.parts=s.parts.filter(p=>p.k<1);
+    disk(true)},
+  tap(o){const s=o.s;if(s.lv>=5){s.lv=0;hint(o,'Tap to feed it gas! 0 / 5');return}
+    for(let i=0;i<26;i++){const a=rand(0,TAU),d=Math.max(o.w,o.h)*.6;s.parts.push({x:o.cx+Math.cos(a)*d,y:o.cy+Math.sin(a)*d,k:-rand(0,.4),h:rand(280,340)})}
+    s.lv++;if(s.lv<5){sfx.grow();hint(o,`Tap to feed it gas! ${s.lv} / 5`)}else{sfx.chime();award('ignite');hint(o,'It is shining! A new star is born! (Tap to start over)')}}
+},
+blue:{
+  init(o){o.s={sun:false,fl:[],rot:0,spots:Array.from({length:70},()=>({a:rand(0,TAU),r:Math.sqrt(Math.random())*.92,z:rand(.04,.11),p:rand(0,TAU)}))}},
+  draw(o,c,w,h,t,dt){const s=o.s,{cx,cy,m}=o,R=m*(starType==='small'?.45:starType==='medium'?.55:.6),SC=BLUEC[starType];s.R=R;s.rot+=dt*.05*K;
+    glow(c,cx,cy,R*1.9,SC.glow);
+    const g=c.createRadialGradient(cx-R*.2,cy-R*.2,0,cx,cy,R);g.addColorStop(0,SC.body[0]);g.addColorStop(.55,SC.body[1]);g.addColorStop(1,SC.body[2]);c.fillStyle=g;c.beginPath();c.arc(cx,cy,R,0,TAU);c.fill();
+    c.save();c.beginPath();c.arc(cx,cy,R,0,TAU);c.clip();
+    for(const p of s.spots){const a=p.a+s.rot,x=cx+Math.cos(a)*p.r*R,y=cy+Math.sin(a)*p.r*R;c.fillStyle=`rgba(${Math.sin(p.p)>0?'255,255,255':SC.spot},${.18+.12*Math.sin(t*1.5*K+p.p)})`;c.beginPath();c.arc(x,y,p.z*R,0,TAU);c.fill()}c.restore();
+    c.lineCap='round';
+    for(const f of s.fl){f.k+=dt/2.4;const k=f.k,ang=f.a,sp=.2,ht=R*(.15+.6*Math.sin(Math.min(1,k*1.3)*Math.PI/2));
+      const x1=cx+Math.cos(ang-sp)*R*.98,y1=cy+Math.sin(ang-sp)*R*.98,x2=cx+Math.cos(ang+sp)*R*.98,y2=cy+Math.sin(ang+sp)*R*.98,qx=cx+Math.cos(ang)*(R+ht*1.6),qy=cy+Math.sin(ang)*(R+ht*1.6);
+      for(const [lw,col] of [[R*.12,`rgba(150,190,255,${(1-k)*.35})`],[R*.05,`rgba(255,245,255,${(1-k)*.95})`]]){c.strokeStyle=col;c.lineWidth=lw;c.beginPath();c.moveTo(x1,y1);c.quadraticCurveTo(qx,qy,x2,y2);c.stroke()}}
+    s.fl=s.fl.filter(f=>f.k<1);
+    if(s.sun&&starType==='small'){c.fillStyle='#fff';c.font='700 18px "Atkinson Hyperlegible",sans-serif';c.textAlign='center';c.fillText('About the same size as our Sun!',cx,cy+R+34)}
+    else if(s.sun){const sr=Math.max(3,R/(starType==='medium'?4:10)),sx=Math.min(w-40,cx+R*1.3),sy=cy+R*.55;glow(c,sx,sy,sr*4,[[0,'rgba(255,240,170,1)'],[.25,'rgba(255,200,80,.8)'],[1,'rgba(255,170,40,0)']]);c.fillStyle='#fff';c.font='700 18px "Atkinson Hyperlegible",sans-serif';c.textAlign='center';c.fillText('Our Sun',sx,sy-sr*4-6)}},
+  tap(o,x,y){const d=Math.hypot(x-o.cx,y-o.cy);if(d<(o.s.R||o.m*.6)*1.1){o.s.fl.push({a:Math.atan2(y-o.cy,x-o.cx),k:0});sfx.flare();award('flare');hint(o,'Whoa, a solar flare! Tap again!')}else sfx.pop()}
+},
+red:{
+  init(o){o.s={p:0,tg:0,spots:Array.from({length:14},()=>({a:rand(0,TAU),r:Math.sqrt(Math.random())*.8,z:rand(.12,.26),p:rand(0,TAU)}))}},
+  draw(o,c,w,h,t,dt){const s=o.s,{cx,cy,m}=o;s.p+=(s.tg-s.p)*Math.min(1,dt*1.1);const e=s.p*s.p*(3-2*s.p),R0=m*(starType==='small'?.4:.48),R1=starType==='small'?Math.min(w,o.top)*.55:Math.hypot(w,h)*.75,R=R0+(R1-R0)*e;
+    glow(c,cx,cy,R*1.45,[[.55,'rgba(255,90,40,.35)'],[1,'rgba(255,60,30,0)']]);
+    c.beginPath();for(let i=0;i<=96;i++){const a=i/96*TAU,r=R*(1+.025*Math.sin(5*a+t*.9*K)+.015*Math.sin(9*a-t*1.3*K));c.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r)}c.closePath();
+    const g=c.createRadialGradient(cx,cy,0,cx,cy,R);g.addColorStop(0,'#ffd7a6');g.addColorStop(.4,'#ff7f3d');g.addColorStop(.85,'#cc341f');g.addColorStop(1,'#7c1510');c.fillStyle=g;c.fill();
+    c.save();c.clip();for(const p of s.spots){c.fillStyle=`rgba(120,20,10,${.18+.1*Math.sin(t*.7*K+p.p)})`;c.beginPath();c.arc(cx+Math.cos(p.a+t*.02*K)*p.r*R,cy+Math.sin(p.a+t*.02*K)*p.r*R,p.z*R,0,TAU);c.fill()}c.restore();
+    const sx=Math.max(56,w*.12),sy=86;glow(c,sx,sy,12,[[0,'rgba(255,250,200,1)'],[.35,'rgba(255,210,90,.9)'],[1,'rgba(255,180,40,0)']]);c.fillStyle='#fff';c.font='700 17px "Atkinson Hyperlegible",sans-serif';c.textAlign='left';c.fillText('Our Sun (tiny!)',sx+16,sy+6)},
+  tap(o){const s=o.s;s.tg=s.tg?0:1;sfx.grow();hint(o,s.tg?'It is HUGE! Tap to shrink it back.':'Tap to puff it up!')}
+},
+nova:{
+  init(o){o.s={ph:0,t0:0,parts:[]}},
+  draw(o,c,w,h,t,dt){const s=o.s,{cx,cy,m}=o,R=m*.42;
+    if(s.ph===0){const r=R*(1+(calm?0:.05*Math.sin(t*3)));glow(c,cx,cy,r*1.5,[[.5,'rgba(255,90,40,.4)'],[1,'rgba(255,60,30,0)']]);const g=c.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,'#ffe0b0');g.addColorStop(.5,'#ff6a32');g.addColorStop(1,'#8a1a12');c.fillStyle=g;c.beginPath();c.arc(cx,cy,r,0,TAU);c.fill();return}
+    const e=t-s.t0;
+    if(e<.6){const k=e/.6,r=R*(1-k*.92);glow(c,cx,cy,r*1.6,[[0,'rgba(255,255,240,1)'],[.5,mix([255,120,60],[255,240,220],k)],[1,'rgba(255,80,40,0)']]);return}
+    if(s.ph===1){s.ph=2;const cols=[[255,240,200],[255,170,60],[255,90,60],[150,190,255],[230,120,255],[120,240,255]];for(let i=0;i<620;i++){const a=rand(0,TAU),v=(.25+Math.random()**.6*.9)*m*1.5;const col=cols[Math.random()*cols.length|0];s.parts.push({x:cx,y:cy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,z:rand(1,3.2),col})}}
+    const fl=e<1.3?(e-.6)/.7:Math.max(0,1-(e-1.3)/2.5),fs=fl*fl*(3-2*fl);
+    c.globalCompositeOperation='lighter';
+    glow(c,cx,cy,m*(1+e*.6),[[0,`rgba(255,250,235,${.85*fs})`],[.35,`rgba(255,200,140,${.4*fs})`],[1,'rgba(255,150,80,0)']]);
+    const rr=m*1.6*(1-Math.exp(-(e-.6)*.9));c.strokeStyle=`rgba(170,215,255,${Math.max(0,.6-(e-.6)*.12)})`;c.lineWidth=6;c.beginPath();c.arc(cx,cy,rr,0,TAU);c.stroke();
+    const dr=Math.exp(-dt*.7),al=Math.max(.35,1-(e-.6)*.15);
+    for(const p of s.parts){p.vx*=dr;p.vy*=dr;p.x+=p.vx*dt;p.y+=p.vy*dt;c.fillStyle=`rgba(${p.col.join(',')},${al})`;c.beginPath();c.arc(p.x,p.y,p.z,0,TAU);c.fill()}
+    c.globalCompositeOperation='source-over';
+    if(e>3.5){const a=Math.min(1,(e-3.5)/2);if(starType==='medium'){glow(c,cx,cy,m*.2,[[0,`rgba(255,255,255,${a})`],[.25,`rgba(170,205,255,${.7*a})`],[1,'rgba(120,160,255,0)']])}else{glow(c,cx,cy,m*.18,[[.45,`rgba(255,200,120,${.5*a})`],[1,'rgba(255,160,80,0)']]);c.fillStyle=`rgba(0,0,0,${a})`;c.beginPath();c.arc(cx,cy,m*.07,0,TAU);c.fill()}}
+    if(e>4.5&&!s.said){s.said=1;hint(o,starType==='medium'?'See the tiny bright dot? That is a neutron star. Scroll down to meet it!':'See the dark dot in the middle? Scroll down to meet it!')}},
+  tap(o){if(o.s.ph===0)D.nova.go(o)},
+  go(o){const s=o.s,b=$('#boom');if(s.ph===0){s.ph=1;s.t0=o.t;s.parts=[];s.said=0;sfx.boom();award('boom');hint(o,'BOOM!');b.textContent='Do it again'}else{s.ph=0;s.parts=[];hint(o,'Press the button. Get ready!');b.textContent='Make it explode!'}}
+},
+hole:{
+  init(o){o.s={n:0,obj:[],labs:[],disk:Array.from({length:460},()=>({a:rand(0,TAU),r:rand(1.5,3.7),z:rand(.6,1.5)}))}},
+  draw(o,c,w,h,t,dt){const s=o.s,{cx,cy,m}=o,rh=m*.25,tilt=.22;
+    glow(c,cx,cy,rh*4.2,[[0,'rgba(255,160,60,.22)'],[1,'rgba(255,110,30,0)']]);
+    for(const d of s.disk)d.a+=dt*K*1.7/d.r**1.5;
+    const disk=front=>{c.globalCompositeOperation='lighter';for(const d of s.disk){if(front===(Math.sin(d.a)>0)){const k=(3.7-d.r)/2.2;c.fillStyle=`hsla(${22+k*25},100%,${48+k*28}%,.8)`;c.beginPath();c.arc(cx+Math.cos(d.a)*d.r*rh,cy+Math.sin(d.a)*d.r*rh*tilt,1.6*d.z,0,TAU);c.fill()}}c.globalCompositeOperation='source-over'};
+    disk(false);
+    c.globalCompositeOperation='lighter';c.lineWidth=rh*.22;c.strokeStyle='rgba(255,150,60,.35)';c.beginPath();c.ellipse(cx,cy,rh*1.45,rh*1.3,0,Math.PI,TAU);c.stroke();
+    c.lineWidth=3;c.strokeStyle='rgba(255,225,160,.95)';c.beginPath();c.arc(cx,cy,rh*1.06,0,TAU);c.stroke();c.globalCompositeOperation='source-over';
+    c.fillStyle='#000';c.beginPath();c.arc(cx,cy,rh,0,TAU);c.fill();
+    disk(true);
+    for(const b of s.obj){b.r-=dt*b.r*(.22+1.1*(rh/b.r)**2);b.ang+=dt*(.45+2.2*(rh/b.r)**1.5);
+      const x=cx+Math.cos(b.ang)*b.r,y=cy+Math.sin(b.ang)*b.r*.6,st=clamp((rh*2.5-b.r)/(rh*1.5),0,1),a=clamp((b.r-rh*.95)/(rh*.5),0,1),sz=m*.075;
+      c.save();c.globalAlpha=a;c.translate(x,y);c.rotate(Math.atan2(y-cy,x-cx));c.scale(sz*(1+st*2.6),sz*(1-st*.65));thing(c,b.type);c.restore();
+      if(b.r<rh*.95){b.dead=1;s.n++;sfx.gulp();if(s.n>=10)award('chef');hint(o,`Gulp! Snacks eaten: ${s.n}`)}}
+    s.obj=s.obj.filter(b=>!b.dead);
+    c.textAlign='center';c.font='700 22px "Atkinson Hyperlegible",sans-serif';
+    for(const l of s.labs){l.k+=dt/1.8;c.fillStyle=`rgba(255,255,255,${1-l.k})`;c.fillText(l.t,l.x,l.y-l.k*30)}s.labs=s.labs.filter(l=>l.k<1)},
+  tap(o,x,y){const s=o.s,rh=o.m*.25;let r=Math.hypot(x-o.cx,(y-o.cy)/.6);r=Math.max(r,rh*1.6);const [type,lab]=THINGS[Math.random()*THINGS.length|0];
+    s.obj.push({type,r,ang:Math.atan2((y-o.cy)/.6,x-o.cx)});s.labs.push({t:lab,x,y:y-o.m*.12,k:0});sfx.pop()}
+},
+bang:{
+  init(o){o.s={ph:0,t0:0,p:[],said:0}},
+  draw(o,c,w,h,t){const s=o.s,{cx,cy,m}=o;
+    if(s.ph===0){const r=4+(calm?0:2*Math.sin(t*4));glow(c,cx,cy,r*9,[[0,'rgba(255,255,255,1)'],[.25,'rgba(255,240,210,.7)'],[1,'rgba(255,200,120,0)']]);return}
+    const e=t-s.t0,a=.03+(1-Math.exp(-e*1.1))*.95+e*.035,heat=Math.exp(-e*.55),ramp=Math.min(1,e/.7);
+    c.globalCompositeOperation='lighter';
+    glow(c,cx,cy,m*(.2+a*1.6),[[0,`rgba(255,250,235,${.8*heat*ramp})`],[.4,`rgba(255,170,80,${.45*heat*ramp})`],[1,'rgba(255,120,40,0)']]);
+    c.fillStyle=heat>.5?mix([255,170,90],[255,252,240],(heat-.5)*2):mix([170,190,255],[255,170,90],heat*2);c.globalAlpha=.85;
+    for(const p of s.p){const x=cx+p.x*a*m*1.6,y=cy+p.y*a*m*1.6;if(x<-10||x>w+10||y<-10||y>h+10)continue;c.beginPath();c.arc(x,y,p.z*(.8+heat),0,TAU);c.fill()}
+    c.globalAlpha=1;c.globalCompositeOperation='source-over';
+    if(e>5&&!s.said){s.said=1;hint(o,'Space is still stretching today! Tap to start it again.')}},
+  tap(o){const s=o.s;s.ph=1;s.t0=o.t;s.said=0;s.p=Array.from({length:800},()=>{const r=Math.sqrt(Math.random())*1.8,a=rand(0,TAU);return{x:Math.cos(a)*r,y:Math.sin(a)*r,z:rand(.8,2.2)}});sfx.boom();award('bang');hint(o,'BANG! Space starts stretching!')}
+},
+light:{
+  init(o){o.s={q:0,tg:0,p:Array.from({length:150},()=>({x:Math.random(),y:Math.random(),a:rand(0,TAU),k:Math.random()<.5})),ph:Array.from({length:60},()=>({x:Math.random(),y:Math.random(),a:rand(0,TAU)}))}},
+  draw(o,c,w,h,t,dt){const s=o.s;s.q+=(s.tg-s.q)*Math.min(1,dt*.9);const q=s.q,hot=1-q;
+    glow(c,o.cx,o.cy,Math.max(w,h)*.8,[[0,`rgba(255,150,60,${.5*hot})`],[1,`rgba(200,80,30,${.25*hot})`]]);
+    for(const p of s.p){if(hot>.05){p.a+=rand(-1.5,1.5)*dt*6;const sp=60*hot*K;p.x=(p.x+Math.cos(p.a)*sp*dt/w+1)%1;p.y=(p.y+Math.sin(p.a)*sp*dt/h+1)%1}
+      const x=p.x*w,y=p.y*h;
+      if(q<.6){c.globalAlpha=1-q/.6;c.fillStyle=p.k?'#ff6b5a':'#7fc6ff';c.beginPath();c.arc(x,y,p.k?3.2:2,0,TAU);c.fill()}
+      if(q>.4&&p.k){c.globalAlpha=(q-.4)/.6;c.fillStyle='#ff6b5a';c.beginPath();c.arc(x,y,3,0,TAU);c.fill();c.strokeStyle='rgba(127,198,255,.8)';c.lineWidth=1;c.beginPath();c.arc(x,y,8,0,TAU);c.stroke();const ea=t*3*K+p.a*7;c.fillStyle='#7fc6ff';c.beginPath();c.arc(x+Math.cos(ea)*8,y+Math.sin(ea)*8,2,0,TAU);c.fill()}}
+    c.globalAlpha=1;c.strokeStyle='rgba(255,236,150,.9)';c.lineWidth=2;c.lineCap='round';
+    for(const f of s.ph){if(q<.5)f.a+=rand(-2,2)*dt*8;const sp=(q<.5?90:320)*K;f.x=(f.x+Math.cos(f.a)*sp*dt/w+1)%1;f.y=(f.y+Math.sin(f.a)*sp*dt/h+1)%1;
+      const x=f.x*w,y=f.y*h,L=q<.5?5:22;c.beginPath();c.moveTo(x,y);c.lineTo(x-Math.cos(f.a)*L,y-Math.sin(f.a)*L);c.stroke()}},
+  tap(o){const s=o.s;s.tg=s.tg?0:1;sfx[s.tg?'chime':'grow']();if(s.tg)award('light');hint(o,s.tg?'It cooled! Atoms formed, and light flies free. (Tap to heat it up again)':'Tap to cool the universe down!')}
+},
+first:{
+  init(o){const n=Array.from({length:12},()=>({x:rand(.06,.94),u:rand(.04,.96),lit:0,lt:0,sw:Array.from({length:40},()=>({a:rand(0,TAU),r:Math.random()**.6}))})),e=[];
+    n.forEach((a,i)=>{n.map((b,j)=>[Math.hypot(a.x-b.x,a.u-b.u),j]).sort((p,q)=>p[0]-q[0]).slice(1,3).forEach(([,j])=>{if(!e.some(([p,q])=>(p===i&&q===j)||(p===j&&q===i)))e.push([i,j])})});
+    o.s={n,e,c:0,dust:e.map(()=>Array.from({length:14},()=>({t:Math.random(),o:rand(-6,6)})))}},
+  P(o,a){return[o.cx+(a.x-.5)*Math.min(o.w*.92,o.m*2.6),o.cy+(a.u-.5)*o.m*1.9]},
+  draw(o,c,w,h,t){const s=o.s,P=a=>D.first.P(o,a);c.lineCap='round';
+    s.e.forEach(([p,q],i)=>{const [x1,y1]=P(s.n[p]),[x2,y2]=P(s.n[q]);c.strokeStyle='rgba(120,130,255,.14)';c.lineWidth=10;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();c.strokeStyle='rgba(160,170,255,.35)';c.lineWidth=1.5;c.stroke();
+      c.fillStyle='rgba(180,190,255,.5)';for(const d of s.dust[i]){c.beginPath();c.arc(x1+(x2-x1)*d.t+d.o,y1+(y2-y1)*d.t-d.o*.5,1.2,0,TAU);c.fill()}});
+    c.globalCompositeOperation='lighter';
+    for(const a of s.n){const [x,y]=P(a);
+      if(!a.lit){glow(c,x,y,o.m*.12*(1+(calm?0:.15*Math.sin(t*2+a.x*20))),[[0,'rgba(170,140,255,.6)'],[1,'rgba(120,90,255,0)']]);continue}
+      const e=t-a.lt,g=Math.min(1,e/.8),pu=1+(calm?0:.08*Math.sin(t*3+a.x*9));
+      glow(c,x,y,o.m*.28*g*pu,[[0,'rgba(255,255,255,1)'],[.2,'rgba(180,210,255,.8)'],[1,'rgba(90,140,255,0)']]);
+      if(e>1.5){const R=o.m*.22*Math.min(1,(e-1.5)/2);c.fillStyle='rgba(200,215,255,.7)';for(const p of a.sw){const an=p.a+p.r*3+t*.4*K;c.beginPath();c.arc(x+Math.cos(an)*p.r*R,y+Math.sin(an)*p.r*R*.6,1.3,0,TAU);c.fill()}}}
+    c.globalCompositeOperation='source-over'},
+  tap(o,x,y){const s=o.s;let best=null,bd=1e9;for(const a of s.n){if(a.lit)continue;const [ax,ay]=D.first.P(o,a),d=Math.hypot(ax-x,ay-y);if(d<bd){bd=d;best=a}}
+    if(best&&bd<Math.max(70,o.m*.3)){best.lit=1;best.lt=o.t;s.c++;if(s.c>=5)award('firsts');sfx.chime();hint(o,s.c>=s.n.length?'You lit them all! Galaxies everywhere!':s.c<4?`First stars lit: ${s.c}`:`First stars lit: ${s.c}. Look, galaxies are forming!`)}else sfx.pop()}
+},
+heat:{
+  init(o){o.s={T:10.14,ff:false,done:0,h2:0,st:Array.from({length:520},()=>{const d=Math.random()**.8;return{d,a:(Math.random()<.5?0:Math.PI)+d*5+rand(-.4,.4),L:d<.15?rand(10.3,11.5):10.3+Math.random()**.5*3.6,z:rand(.6,1.6),h:rand(190,250)}}),bh:Array.from({length:7},(_,i)=>({d:i?rand(.15,.85):0,a:rand(0,TAU),L:i?rand(67,95):100,gone:0}))}},
+  draw(o,c,w,h,t,dt){const s=o.s,{cx,cy,m}=o,R=m*1.05,rot=t*.04*K;
+    s.T=Math.min(101,s.T+dt*(s.ff?(s.T<15?.6:8):.02));const T=s.T;
+    c.globalCompositeOperation='lighter';
+    if(T<11.5)glow(c,cx,cy,R*.35*(1-(T-10)/1.5),[[0,'rgba(255,230,190,.8)'],[1,'rgba(255,200,140,0)']]);
+    for(const p of s.st){if(T>p.L)continue;const k=clamp((p.L-T)/.6,0,1),an=p.a+rot*(1.4-p.d*.6),old=T>p.L-.6;
+      c.fillStyle=`hsla(${old?10:p.h},85%,${old?55:78}%,${.85*k})`;c.beginPath();c.arc(cx+Math.cos(an)*p.d*R,cy+Math.sin(an)*p.d*R*.55,p.z,0,TAU);c.fill()}
+    c.globalCompositeOperation='source-over';
+    if(T>13){const ap=clamp((T-13)/3,0,1);for(const b of s.bh){const x=cx+Math.cos(b.a+rot)*b.d*R,y=cy+Math.sin(b.a+rot)*b.d*R*.55;
+      if(T>b.L){if(!b.gone){b.gone=1;sparkle(o,x,y,8)}continue}
+      const r=(b.d?m*.03:m*.06)*clamp((b.L-T)/8,.35,1);glow(c,x,y,r*3,[[.3,`rgba(255,170,90,${.35*ap})`],[1,'rgba(255,120,60,0)']]);c.fillStyle=`rgba(0,0,0,${ap})`;c.beginPath();c.arc(x,y,r,0,TAU);c.fill()}}
+    const ty=Math.max(100,cy-m*.92),ex=Math.floor(T),F=n=>`700 ${n}px "Atkinson Hyperlegible",sans-serif`;
+    c.textAlign='center';c.font=F(15);c.fillStyle='rgba(255,255,255,.75)';c.fillText('Age of the universe',cx,ty-32);
+    c.textAlign='left';c.font=F(30);const w1=c.measureText('10').width,w3=c.measureText(' years').width;c.font=F(18);const w2=c.measureText(String(ex)).width;
+    let x0=cx-(w1+w2+w3+3)/2;c.fillStyle='#fff';c.font=F(30);c.fillText('10',x0,ty);c.font=F(18);c.fillText(String(ex),x0+w1+1,ty-14);c.font=F(30);c.fillText(' years',x0+w1+w2+3,ty);
+    const words=T<12?'billions of years':T<15?'trillions of years':T<30?'way more than trillions':'a number too big to say';c.textAlign='center';c.font=F(15);c.fillStyle='rgba(255,255,255,.75)';c.fillText(words,cx,ty+22);
+    if(T>16&&!s.h2&&!s.done){s.h2=1;hint(o,'The stars are gone. Only black holes are left, slowly evaporating...')}
+    if(T>=100&&!s.done){s.done=1;s.ff=false;award('wait');hint(o,'Cold, dark and quiet. The end. (Tap to start over)')}},
+  tap(o){const s=o.s;if(s.done){D.heat.init(o);hint(o,'Tap to fast-forward time!');return}s.ff=!s.ff;fate('heat');sfx[s.ff?'whoosh':'pop']();hint(o,s.ff?'Fast-forwarding... watch the stars burn out!':'Time slowed down. Tap to fast-forward again!')}
+},
+rip:{
+  init(o){o.s={run:0,t0:0,h:0,g:Array.from({length:7},(_,i)=>({x:i?rand(-1,1):0,y:i?rand(-.7,.7):0,s:i?rand(.12,.2):.26,st:Array.from({length:i?50:110},()=>{const d=Math.random()**.7;return{d,a:(Math.random()<.5?0:Math.PI)+d*4+rand(-.4,.4),h:rand(190,260)}})}))}},
+  draw(o,c,w,h,t){const s=o.s,{cx,cy,m}=o,q=s.run?clamp((t-s.t0)/10,0,1):0,sm=v=>{v=clamp(v,0,1);return v*v*(3-2*v)};
+    const A=1+3*sm(q/.35),B=1+5*sm((q-.3)/.35),fade=1-sm((q-.75)/.2),rot=t*.06*K;
+    c.globalCompositeOperation='lighter';c.lineCap='round';
+    for(const g of s.g){const gx=cx+g.x*m*.9*A,gy=cy+g.y*m*.9*A,R=g.s*m*2;
+      if(B<1.2)glow(c,gx,gy,R*.4,[[0,`rgba(255,235,200,${.7*fade})`],[1,'rgba(255,220,180,0)']]);
+      for(const p of g.st){const an=p.a+rot*(1.3-p.d*.5),dx=Math.cos(an)*p.d*R*B,dy=Math.sin(an)*p.d*R*.6*B,x=gx+dx,y=gy+dy;
+        c.strokeStyle=c.fillStyle=`hsla(${p.h},80%,78%,${.85*fade})`;
+        if(B>1.3){const L=Math.min(30,(B-1)*4)*(.5+p.d),ang=Math.atan2(dy,dx);c.lineWidth=1.4;c.beginPath();c.moveTo(x,y);c.lineTo(x-Math.cos(ang)*L,y-Math.sin(ang)*L);c.stroke()}
+        else{c.beginPath();c.arc(x,y,1.4,0,TAU);c.fill()}}}
+    c.globalCompositeOperation='source-over';
+    if(s.run){c.textAlign='center';c.fillStyle='#fff';c.font='700 22px "Atkinson Hyperlegible",sans-serif';c.fillText(`${Math.round(q*22)} billion years from now`,cx,Math.max(96,cy-m*.92))}
+    if(s.run){if(q>.3&&s.h<1){s.h=1;hint(o,'Galaxies are torn apart! Now the stars fly loose...')}
+      if(q>.75&&s.h<2){s.h=2;hint(o,'Planets, then even atoms, rip apart!');for(let i=0;i<6;i++)sparkle(o,rand(0,w),rand(60,o.top),12)}
+      if(q>=1&&s.h<3){s.h=3;hint(o,'Everything is ripped apart. The end. (Tap to start over)')}}},
+  tap(o){const s=o.s;s.run=1;s.t0=o.t;s.h=0;fate('rip');sfx.whoosh();hint(o,'Dark energy grows stronger... galaxies fly apart!')}
+},
+crunch:{
+  init(o){o.s={run:0,t0:0,h:0,g:Array.from({length:70},()=>({x:rand(-1.4,1.4),y:rand(-1,1),z:rand(.8,2.4),h:rand(190,260)}))}},
+  draw(o,c,w,h,t){const s=o.s,{cx,cy,m}=o,e=s.run?t-s.t0:0,q=clamp(e/10,0,1),sm=v=>{v=clamp(v,0,1);return v*v*(3-2*v)};
+    const A=q<.25?1+.25*Math.sin(q/.25*Math.PI/2):1.25*(1-sm((q-.25)/.62))*.97+.03,post=clamp((e-10)/2.5,0,1),heat=sm((q-.45)/.45)*(1-post*.85);
+    c.globalCompositeOperation='lighter';
+    glow(c,cx,cy,m*(.3+heat*1.4),[[0,`rgba(255,245,225,${.8*heat})`],[.4,`rgba(255,160,80,${.4*heat})`],[1,'rgba(255,100,40,0)']]);
+    const gc=[170,200,255].map((v,i)=>Math.round(v+([255,200,130][i]-v)*Math.min(1,heat*1.6)));for(const g of s.g){const x=cx+g.x*m*A,y=cy+g.y*m*A;glow(c,x,y,g.z*5,[[0,`rgba(${gc},.9)`],[1,`rgba(${gc},0)`]])}
+    c.globalCompositeOperation='source-over';
+    if(post>0){const r=4+(calm?0:2*Math.sin(t*4));glow(c,cx,cy,r*9*post,[[0,'rgba(255,255,255,1)'],[.25,'rgba(255,240,210,.7)'],[1,'rgba(255,200,120,0)']])}
+    if(s.run){const lab=q<.25?'Expanding... but slowing down':q<.34?'Stopped!':q<1?'Falling back together!':'CRUNCH';c.textAlign='center';c.fillStyle='#fff';c.font='700 22px "Atkinson Hyperlegible",sans-serif';c.fillText(lab,cx,Math.max(96,cy-m*.92))}
+    if(s.run&&e>12.5&&s.h<1){s.h=1;hint(o,'Could this tiny dot start a brand-new Big Bang? Nobody knows yet! (Tap to start over)')}},
+  tap(o){const s=o.s;s.run=1;s.t0=o.t;s.h=0;fate('crunch');sfx.grow();hint(o,'Gravity is winning... expansion is slowing down!')}
+},
+done:{
+  init(o){o.s={r:[],lt:0}},
+  draw(o,c,w,h,t,dt){const {cx,cy,m}=o,s=o.s;if(!calm&&t-s.lt>2.4){s.r.push({k:0});s.lt=t}
+    for(const r of s.r){r.k+=dt/4;if(r.k<0)continue;c.strokeStyle=`rgba(255,220,160,${.5*(1-r.k)})`;c.lineWidth=2;c.beginPath();c.arc(cx,cy,r.k*m*1.2,0,TAU);c.stroke()}s.r=s.r.filter(r=>r.k<1);
+    glow(c,cx,cy,22+(calm?0:4*Math.sin(t*3)),[[0,'rgba(255,255,255,1)'],[.3,'rgba(255,230,180,.7)'],[1,'rgba(255,200,120,0)']])},
+  tap(o){for(let i=0;i<3;i++)o.s.r.push({k:-i*.1});sfx.chime()}
+},
+pn:{
+  init(o){o.s={ph:0,t0:0,sh:[],said:0}},
+  draw(o,c,w,h,t){const s=o.s,{cx,cy,m}=o,R=m*.4;
+    if(s.ph===0){const r=R*(1+(calm?0:.04*Math.sin(t*2)));glow(c,cx,cy,r*1.5,[[.5,'rgba(255,140,60,.4)'],[1,'rgba(255,100,40,0)']]);const g=c.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,'#ffe6b8');g.addColorStop(.5,'#ff9a4a');g.addColorStop(1,'#a83a1a');c.fillStyle=g;c.beginPath();c.arc(cx,cy,r,0,TAU);c.fill();return}
+    const e=t-s.t0;c.globalCompositeOperation='lighter';
+    for(const sh of s.sh){const k=e-sh.d;if(k<0)continue;const r=R*(.7+Math.min(k,7)*.17*sh.sp),a=Math.max(.2,.75-k*.07);
+      c.lineWidth=R*.22;c.strokeStyle=`rgba(${sh.col},${a})`;c.beginPath();c.ellipse(cx,cy,r,r*sh.e,sh.rot,0,TAU);c.stroke();c.lineWidth=R*.07;c.strokeStyle=`rgba(255,255,255,${a*.35})`;c.stroke()}
+    const sk=clamp(e/3.5,0,1),r=R*(1-sk*.93);
+    glow(c,cx,cy,r*2.2+m*.08,[[0,'rgba(255,255,255,1)'],[.3,mix([255,170,90],[200,225,255],sk)],[1,'rgba(150,190,255,0)']]);
+    c.globalCompositeOperation='source-over';
+    if(e>4.5&&!s.said){s.said=1;hint(o,'The tiny white dot in the middle is a white dwarf. Scroll down to meet it!')}},
+  tap(o){if(o.s.ph===0)D.pn.go(o)},
+  go(o){const s=o.s,b=$('#boom');if(s.ph===0){s.ph=1;s.t0=o.t;s.said=0;s.sh=[{d:0,col:'90,220,230',e:.88,rot:.3,sp:1},{d:.9,col:'255,110,170',e:.78,rot:-.5,sp:.85},{d:1.8,col:'255,200,100',e:.95,rot:1.1,sp:.72}];sfx.grow();award('pn');hint(o,'The star gently lets go of its outer layers...');b.textContent='Do it again'}else{s.ph=0;hint(o,o.hint0||'');b.textContent='Shed the layers!'}}
+},
+wd:{
+  init(o){o.s={T:0,ff:0,done:0}},
+  draw(o,c,w,h,t,dt){const s=o.s,{cx,cy,m}=o;s.T=Math.min(1,s.T+dt*(s.ff?.1:.003));const T=s.T;
+    c.globalCompositeOperation='lighter';c.lineWidth=m*.12;c.strokeStyle=`rgba(90,220,230,${.18*(1-T)})`;c.beginPath();c.arc(cx,cy,m*.75,0,TAU);c.stroke();c.strokeStyle=`rgba(255,110,170,${.14*(1-T)})`;c.beginPath();c.arc(cx,cy,m*.9,0,TAU);c.stroke();
+    const st=[[0,[225,238,255]],[.35,[255,240,210]],[.6,[255,170,90]],[.85,[170,50,30]],[1,[30,15,20]]];let col=st[0][1];
+    for(let i=1;i<st.length;i++){if(T<=st[i][0]){const [a,ca]=st[i-1],[b,cb]=st[i],k=(T-a)/(b-a);col=ca.map((v,j)=>Math.round(v+(cb[j]-v)*k));break}}
+    const br=1-T*.9,r=m*.1;glow(c,cx,cy,r*(1.5+4*br),[[0,`rgba(${col},${.9*br+.1})`],[.3,`rgba(${col},${.35*br})`],[1,`rgba(${col},0)`]]);
+    c.globalCompositeOperation='source-over';c.fillStyle=`rgb(${col})`;c.beginPath();c.arc(cx,cy,r,0,TAU);c.fill();
+    const kel=Math.round(100000*Math.pow(.03,T)/100)*100;c.textAlign='center';c.fillStyle='#fff';c.font='700 22px "Atkinson Hyperlegible",sans-serif';c.fillText(T>=1?'A cold black dwarf':`Surface: ${kel.toLocaleString('en-US')} kelvin`,cx,Math.max(100,cy-m*.95));
+    if(T>=1&&!s.done){s.done=1;s.ff=0;award('wd');hint(o,'It faded to a cold black dwarf. That takes longer than the universe has existed so far! (Tap to start over)')}},
+  tap(o){const s=o.s;if(s.done){D.wd.init(o);hint(o,o.hint0||'');return}s.ff=!s.ff;sfx[s.ff?'whoosh':'pop']();hint(o,s.ff?'Fast-forwarding billions of years... watch it cool!':'Cooling slowly again. Tap to fast-forward!')}
+},
+pulsar:{
+  init(o){o.s={sp:.35,ang:0,n:0}},
+  draw(o,c,w,h,t,dt){const s=o.s,{cx,cy,m}=o;s.sp+=(.35-s.sp)*Math.min(1,dt*.25);s.ang+=dt*TAU*s.sp*K;
+    c.globalCompositeOperation='lighter';c.strokeStyle='rgba(140,170,255,.18)';c.lineWidth=1.5;
+    for(const k of [.5,.8,1.1])for(const sg of [-1,1]){c.beginPath();c.ellipse(cx+sg*m*.28*k,cy,m*.28*k,m*.5*k,0,0,TAU);c.stroke()}
+    for(const off of [0,Math.PI]){const a=s.ang+off,L=m*1.7,sp=.13,g=c.createLinearGradient(cx,cy,cx+Math.cos(a)*L,cy+Math.sin(a)*L*.55);g.addColorStop(0,'rgba(190,220,255,.75)');g.addColorStop(1,'rgba(120,170,255,0)');c.fillStyle=g;c.beginPath();c.moveTo(cx,cy);c.lineTo(cx+Math.cos(a-sp)*L,cy+Math.sin(a-sp)*L*.55);c.lineTo(cx+Math.cos(a+sp)*L,cy+Math.sin(a+sp)*L*.55);c.closePath();c.fill()}
+    glow(c,cx,cy,m*.3,[[0,'rgba(255,255,255,1)'],[.15,'rgba(190,215,255,.9)'],[1,'rgba(110,150,255,0)']]);
+    c.globalCompositeOperation='source-over';c.fillStyle='#fff';c.beginPath();c.arc(cx,cy,m*.045,0,TAU);c.fill()},
+  tap(o){const s=o.s;s.sp=Math.min(1.2,s.sp+.25);s.n++;sfx.flare();hint(o,s.sp>=1.15?'Top speed! Some real pulsars spin hundreds of times every second!':'Spinning faster! Tap again!');if(s.n>=5)award('pulsar')}
+},
+size:{
+  init(o){o.s={i:0,from:0,t0:-9,gal:Array.from({length:800},()=>{const d=Math.random()**.7;return{d,a:(Math.random()<.5?0:Math.PI)+d*5.5+rand(-.35,.35),z:rand(.6,1.5)}})}},
+  draw(o,c,w,h,t){const s=o.s,{cx,cy,m}=o,view=m*1.4,diag=Math.hypot(w,h),F=n=>`700 ${n}px "Atkinson Hyperlegible",sans-serif`;
+    const p=clamp((t-s.t0)/(s.i===0&&s.from>0?1.2:1.8),0,1),e=p*p*(3-2*p),l0=Math.log(BIG[s.from].d),ld=l0+(Math.log(BIG[s.i].d)-l0)*e,k=view/Math.exp(ld);
+    const L=BIG[4].d*k,f=L>=view?clamp(1-Math.log10(L/view)/1.2,0,1):clamp(L/view,0,1),sx=cx-.45*view*f;c.textAlign='left';
+    const Dg=BIG[5].d*k;if(Dg>6){const gx=sx+.26*Dg,R=Dg/2;c.globalCompositeOperation='lighter';glow(c,gx,cy,R*.3,[[0,'rgba(255,235,200,.8)'],[1,'rgba(255,220,180,0)']]);c.fillStyle='rgba(200,215,255,.85)';
+      for(const g of s.gal){const an=g.a+t*.02*K,x=gx+Math.cos(an)*g.d*R,y=cy+Math.sin(an)*g.d*R*.9;if(x<-5||x>w+5||y<-5||y>h+5)continue;c.fillRect(x,y,g.z,g.z)}c.globalCompositeOperation='source-over'}
+    if(L>2&&L<diag*3){c.setLineDash([6,6]);c.strokeStyle='rgba(255,255,255,.45)';c.lineWidth=2;c.beginPath();c.moveTo(sx,cy);c.lineTo(sx+L,cy);c.stroke();c.setLineDash([]);glow(c,sx+L,cy,10,[[0,'rgba(255,220,170,1)'],[1,'rgba(255,180,120,0)']]);
+      if(L>80){glow(c,sx,cy,10,[[0,'rgba(255,240,170,1)'],[1,'rgba(255,200,90,0)']]);c.fillStyle='#fff';c.font=F(16);c.textAlign='center';c.fillText('Proxima Centauri',sx+L,cy-18);c.fillText('Our Sun',sx,cy-18);c.fillText('4.2 light-years',sx+L/2,cy+28);c.textAlign='left'}}
+    const Rn=BIG[3].d*k/2;if(Rn>3&&Rn<diag*40){c.lineWidth=1.5;[.013,.024,.033,.051,.173,.318,.64,1].forEach((q,i)=>{const r=Rn*q;if(r<2||r>diag*2)return;c.strokeStyle=i===2?'rgba(110,180,255,.85)':i===7?'rgba(127,198,255,.75)':'rgba(255,255,255,.25)';c.beginPath();c.arc(sx,cy,r,0,TAU);c.stroke()});
+      c.font=F(15);if(Rn>40&&Rn<diag){c.fillStyle='rgba(127,198,255,.95)';c.fillText("Neptune's orbit",sx+Rn*.72+6,cy-Rn*.72)}const re=Rn*.033;if(re>30&&re<diag){c.fillStyle='rgba(150,200,255,.95)';c.fillText("Earth's orbit",sx+re*.72+6,cy-re*.72)}}
+    for(let j=2;j>=0;j--){const b=BIG[j],r=b.d*k/2;if(r<.3||r>diag*2)continue;
+      if(r>2){if(j>0)glow(c,sx,cy,r*1.35,[[.6,b.c[1]+'66'],[1,b.c[1]+'00']]);const g=c.createRadialGradient(sx-r*.3,cy-r*.3,r*.05,sx,cy,r);g.addColorStop(0,b.c[0]);g.addColorStop(.5,b.c[1]);g.addColorStop(1,b.c[2]);c.fillStyle=g;c.beginPath();c.arc(sx,cy,r,0,TAU);c.fill()}
+      else{c.fillStyle=b.c[1];c.beginPath();c.arc(sx,cy,1.6,0,TAU);c.fill()}
+      if(j===s.i-1&&p>=1&&r<view*.25){c.fillStyle='#fff';c.font=F(15);c.fillText(r<1.5?`← ${b.n} (too small to see!)`:`← ${b.n}`,sx+Math.max(r,2)+8,cy+5)}}
+    if(s.i===5&&p>=1){c.fillStyle='#ffcf4a';c.beginPath();c.arc(sx,cy,4,0,TAU);c.fill();c.font=F(16);c.textAlign='right';c.fillText('You are here →',sx-10,cy+5);c.textAlign='left'}
+    c.textAlign='center';c.fillStyle='#fff';c.font=F(26);c.fillText(BIG[s.i].n,cx,Math.max(100,cy-m*1.05))},
+  tap(o){D.size.go(o)},
+  go(o){const s=o.s;s.from=s.i;s.i=(s.i+1)%BIG.length;s.t0=o.t;sfx[s.i?'whoosh':'grow']();hint(o,BIG[s.i].say);$('#zoombtn').textContent=s.i===BIG.length-1?'Back to Earth':'Zoom out';if(s.i===BIG.length-1)award('zoom')}
+},
+home:{
+  init(o){o.s={p:Array.from({length:1000},(_,i)=>{const d=Math.random()**.75;return{d,a:(i%2)*Math.PI+d*5.2+rand(-.4,.4)*(1-d*.4),z:rand(.5,1.7),h:d<.18?45:rand(200,250)}})}},
+  draw(o,c,w,h,t){const s=o.s,{cx,cy,m}=o,R=m*1.1,rot=t*.05*K;
+    glow(c,cx,cy,R*.35,[[0,'rgba(255,240,200,.9)'],[.4,'rgba(255,200,120,.35)'],[1,'rgba(255,180,100,0)']]);
+    c.globalCompositeOperation='lighter';for(const p of s.p){const a=p.a+rot*(1.4-p.d*.6);c.fillStyle=`hsla(${p.h},80%,78%,.75)`;c.beginPath();c.arc(cx+Math.cos(a)*p.d*R,cy+Math.sin(a)*p.d*R*.55,p.z,0,TAU);c.fill()}c.globalCompositeOperation='source-over'},
+  tap(){sfx.pop()}
+}};
+$('#boom').onclick=()=>{const o=S.find(x=>x.box.id==='nova');(o.dd.go||D.nova.go)(o)};
+$('#sunbtn').onclick=e=>{const o=S.find(x=>x.box.id==='blue'),b=e.currentTarget;o.s.sun=!o.s.sun;b.setAttribute('aria-pressed',o.s.sun);b.textContent=o.s.sun?'Hide our Sun':'Show our Sun';hint(o,o.s.sun?'See the little dot? That is our Sun!':'Tap the star to make a flare!');sfx.pop()};
+
+/* ---------- star types ---------- */
+let starType=store.get('sm-star','giant');if(!['small','medium','giant'].includes(starType))starType='giant';
+const ALT={small:{
+  blue:{name:'Yellow star',chip:'Stage 6 · Yellow star',kid:"Medium-size stars like our Sun burn slow and steady. They shine yellow!",sci:"A star like our Sun burns hydrogen slowly and steadily for about 10 billion years.",hint:'Tap the star to make a flare!',deep:"Our Sun is a G-type star with a surface of about 5,800 kelvin, which makes its light yellow-white. It is about halfway through its life of roughly 10 billion years. Smaller stars use fuel even more slowly: the smallest red dwarfs could shine for trillions of years.",more:"Our Sun is so big that about 1.3 million Earths could fit inside it!"},
+  red:{name:'Red giant',chip:'Stage 7 · Red giant',kid:"When its fuel runs low, the star puffs up into a red giant.",sci:"Out of hydrogen in its core, the star swells into a red giant more than 100 times wider.",hint:'Tap to puff it up!',deep:"When the core runs out of hydrogen, it shrinks and heats up while the outer layers swell and cool. The core then fuses helium into carbon and oxygen. A star like the Sun never gets hot enough to fuse anything heavier, so it never builds an iron core and never explodes.",more:"In about 5 billion years our Sun will become a red giant. It may swallow Mercury, Venus and maybe even Earth!"},
+  nova:{name:'Planetary nebula',chip:'Stage 8 · Planetary nebula',kid:"Smaller stars don't explode. They gently puff their outer layers into a glowing cloud.",sci:"The star gently sheds its outer layers, making a glowing shell called a planetary nebula.",hint:'Press the button to shed the layers!',deep:"Pulses push the red giant's outer layers into space over thousands of years. Ultraviolet light from the hot core makes the gas glow in bright colors. The name is a mistake from the 1700s: through small telescopes these round clouds looked like planets, but they have nothing to do with planets.",more:"The Ring Nebula is a planetary nebula you can see with a backyard telescope. It is about 2,500 light-years away."},
+  hole:{name:'White dwarf',chip:'Stage 9 · White dwarf',kid:"What is left is a tiny, hot star called a white dwarf. It slowly cools down.",sci:"The leftover core is a white dwarf: over half the Sun's mass packed into a ball the size of Earth.",hint:'Tap to fast-forward its cooling!',deep:"A white dwarf has no fusion left. It shines only because it is still hot, and it cools over billions of years. Its matter is squeezed so tightly that a teaspoon would weigh several tons. Someday it may fade into a cold black dwarf, but the universe is not old enough for any to exist yet.",more:"This is how our Sun will end: as a white dwarf about the size of Earth."}},
+medium:{
+  blue:{name:'Blue-white star',chip:'Stage 6 · Blue-white star',kid:"This star is about 10 times heavier than the Sun. It burns hot and bright!",sci:"A star about 10 times the Sun's mass burns hot and bright for about 20 million years.",hint:'Tap the star to make a flare!',deep:"A star of about 10 solar masses has a surface around 25,000 kelvin and shines thousands of times brighter than the Sun. Astronomers call stars like this B-type stars. Its extra weight squeezes its core, so it burns through hydrogen far faster than the Sun.",more:"Spica, the brightest star in the constellation Virgo, is a heavy blue-white star like this one."},
+  hole:{name:'Neutron star',chip:'Stage 9 · Neutron star',kid:"What is left is a neutron star. It is tiny, super heavy and spins fast!",sci:"The crushed core becomes a neutron star: heavier than the Sun but only about 20 kilometers across.",hint:'Tap to make it spin faster!',deep:"A neutron star is made almost entirely of neutrons packed together like one giant atomic nucleus. A teaspoon of it would weigh about a billion tons. Many spin quickly and sweep beams of radio waves across space like a lighthouse. Those are called pulsars, and the first one was discovered by Jocelyn Bell Burnell in 1967.",more:"A neutron star is about the size of a city, but it holds more mass than our whole Sun!"}}};
+const SIDS=['blue','red','nova','hole'],GIANT={};
+SIDS.forEach(id=>{const sec=$('#'+id),cd=$('.card',sec),ln=$('.line',cd);GIANT[id]={name:sec.dataset.name,chip:$('.chip',cd).textContent,kid:ln.dataset.kid||ln.textContent.trim(),sci:ln.dataset.sci,hint:$('.hint',cd).textContent,deep:$('.deep p',cd).textContent,more:$('.morebox p',cd).textContent}});
+const BLUEC={small:{glow:[[0,'rgba(255,240,200,.9)'],[.5,'rgba(255,200,110,.35)'],[1,'rgba(255,170,60,0)']],body:['#fffdf0','#ffe9a8','#ffbf4d'],spot:'230,140,40'},
+  medium:{glow:[[0,'rgba(230,240,255,.9)'],[.5,'rgba(170,200,255,.35)'],[1,'rgba(120,160,255,0)']],body:['#ffffff','#eef4ff','#b4cbff'],spot:'150,180,255'},
+  giant:{glow:[[0,'rgba(210,230,255,.9)'],[.5,'rgba(120,170,255,.35)'],[1,'rgba(60,100,255,0)']],body:['#ffffff','#d5e6ff','#7ea7ff'],spot:'110,150,255'}};
+
+/* ---------- patches ---------- */
+const BADGES=[['bang','Big Banger','Start the universe','#ffb347','burst'],['light','Let There Be Light','Cool the universe until light breaks free','#ffd56b','dot'],
+  ['firsts','First Light','Light 5 of the first stars','#9fc2ff','star'],['maker','Star Maker','Make 5 baby stars in the nursery','#e48cff','star'],
+  ['ignite','Ignition!','Feed the baby star until it shines','#ffcf4a','dot'],['flare','Flare Up','Make a flare on a star','#8fd3ff','burst'],
+  ['boom','Supernova!','Make a big star explode','#ff7a4a','burst'],['pn','Gentle Goodbye','Watch a small star shed its layers','#6fe3d6','ring'],
+  ['wd','Cool Customer','Cool a white dwarf all the way down','#e8eefc','dot'],['pulsar','Lighthouse Keeper','Spin up a neutron star','#a3c8ff','beam'],
+  ['chef','Black Hole Chef','Feed the black hole 10 snacks','#ff9a3c','ring'],['paths','Star Collector','Follow small, medium and giant stars to the end','#ffd04a','star'],
+  ['zoom','Cosmic Zoom','Zoom out all the way to the Milky Way','#c9b8ff','spiral'],['wait','The Long Wait','Fast-forward to the very end of the heat death','#8a95b8','dot'],
+  ['fates','Fate Explorer','Try all three endings of the universe','#ff6b8a','spiral'],['astros','Rescue Mission','Find every hidden astronaut','#ffffff','astro'],
+  ['quiz','Space Expert','Get every quiz question right','#ffcf4a','check']];
+let earned=store.get('sm-badges',[]);
+function patchSVG(col,kind,locked){const c=locked?'#4a5470':col,fg=locked?'#79839c':'#1d1400';
+  const pts=Array.from({length:10},(_,i)=>{const a=-Math.PI/2+i*Math.PI/5,r=i%2?7:16;return`${(32+Math.cos(a)*r).toFixed(1)},${(32+Math.sin(a)*r).toFixed(1)}`}).join(' ');
+  const ic={burst:'<g stroke="F" stroke-width="3.5" stroke-linecap="round">'+Array.from({length:8},(_,i)=>{const a=i*Math.PI/4;return`<line x1="${(32+Math.cos(a)*8).toFixed(1)}" y1="${(32+Math.sin(a)*8).toFixed(1)}" x2="${(32+Math.cos(a)*16).toFixed(1)}" y2="${(32+Math.sin(a)*16).toFixed(1)}"/>`}).join('')+'</g><circle cx="32" cy="32" r="5" fill="F"/>',
+    star:`<polygon fill="F" points="${pts}"/>`,ring:'<circle cx="32" cy="32" r="12" fill="none" stroke="F" stroke-width="4.5"/><circle cx="32" cy="32" r="3.5" fill="F"/>',
+    dot:'<circle cx="32" cy="32" r="10" fill="F"/><circle cx="32" cy="32" r="15" fill="none" stroke="F" stroke-width="1.5" opacity=".6"/>',
+    spiral:'<path d="M32 32 m-12 0 a12 12 0 1 1 12 12 a8 8 0 1 1 -8 -8" fill="none" stroke="F" stroke-width="3.5" stroke-linecap="round"/>',
+    beam:'<path d="M32 32 L52 22 L52 42Z M32 32 L12 22 L12 42Z" fill="F" opacity=".85"/><circle cx="32" cy="32" r="5" fill="F"/>',
+    check:'<path d="M21 33 l7 7 l15 -16" fill="none" stroke="F" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>',
+    astro:'<use href="#astro" x="21" y="15" width="22" height="30"/>'}[kind].split('F').join(fg);
+  return`<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="${c}"/><circle cx="32" cy="32" r="25" fill="none" stroke="${fg}" stroke-width="1.5" stroke-dasharray="3 3" opacity=".55"/>${ic}</svg>`}
+function updPatch(){$('#patchbtn').innerHTML=patchSVG('#ffcf4a','star',false)+`<b>${earned.length}</b>`}
+function toast(id){const b=BADGES.find(x=>x[0]===id);if(!b)return;const el=document.createElement('div');el.className='toast';el.innerHTML=`${patchSVG(b[3],b[4],false)}<div><small>Patch earned!</small><b>${esc(b[1])}</b></div>`;el.onclick=showPatches;$('#toasts').append(el);setTimeout(()=>el.classList.add('out'),3400);setTimeout(()=>el.remove(),4000)}
+function award(id){if(earned.includes(id))return;earned.push(id);store.set('sm-badges',earned);updPatch();toast(id);sfx.chime()}
+function fate(k){const f=store.get('sm-fates',[]);if(!f.includes(k)){f.push(k);store.set('sm-fates',f)}if(f.length>=3)award('fates')}
+updPatch();
+
+/* ---------- panel ---------- */
+const panel=$('#panel'),pbody=$('#pbody');
+function openPanel(t){$('#ptitle').textContent=t;panel.hidden=false;document.body.classList.add('noscroll');setTimeout(()=>$('.pclose').focus(),60)}
+function closePanel(){panel.hidden=true;document.body.classList.remove('noscroll');if(canSpeak){tok++;speechSynthesis.cancel();clearHi()}}
+$('.pclose').onclick=closePanel;panel.addEventListener('click',e=>{if(e.target===panel)closePanel()});addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden)closePanel()});
+function showPatches(){openPanel(`Mission patches: ${earned.length} of ${BADGES.length}`);
+  pbody.innerHTML=`<div class="pgrid">${BADGES.map(([id,t,how,col,kind])=>{const got=earned.includes(id);return`<div class="patch${got?'':' locked'}">${patchSVG(col,kind,!got)}<b>${esc(t)}</b><small>${esc(got?how:'To earn: '+how)}</small></div>`}).join('')}</div><button class="btn" id="preset">Reset patches</button>`;
+  let armed=0;$('#preset').onclick=e=>{if(!armed){armed=1;e.currentTarget.textContent='Tap again to reset';return}earned=[];store.set('sm-badges',earned);store.set('sm-fates',[]);store.set('sm-paths',[]);updPatch();showPatches()}}
+$('#patchbtn').onclick=showPatches;$('#patches2').onclick=showPatches;
+
+/* ---------- real photos ---------- */
+const PH={cmb:['cmb.jpg','The leftover glow of the Big Bang (the cosmic microwave background), mapped by the Planck satellite','ESA / Planck Collaboration'],
+  deep:['deep-field.jpg',"Webb's First Deep Field: thousands of faraway galaxies in a patch of sky the size of a grain of sand held at arm's length",'NASA, ESA, CSA, STScI'],
+  pillars:['pillars.jpg','The Pillars of Creation, a real star nursery, seen by the Webb telescope','NASA, ESA, CSA, STScI'],
+  proto:['protostar.jpg','A baby star (L1527) glowing inside an hourglass of gas, seen by Webb','NASA, ESA, CSA, STScI'],
+  betel:['betelgeuse.jpg','The surface of Betelgeuse, a real red supergiant, seen by the Very Large Telescope','ESO / M. Montargès et al.'],
+  crab:['crab.jpg','The Crab Nebula: what is left of a supernova that people saw from Earth in the year 1054','NASA, ESA, CSA, STScI, T. Temim (Princeton University)'],
+  crabns:['crab.jpg','The Crab Nebula has a spinning neutron star at its heart','NASA, ESA, CSA, STScI, T. Temim (Princeton University)'],
+  ring:['ring.jpg','The Ring Nebula: a planetary nebula, seen by Webb','ESA/Webb, NASA, CSA, M. Barlow, N. Cox, R. Wesson'],
+  ringwd:['ring.jpg','The tiny dot in the middle of the Ring Nebula is a white dwarf','ESA/Webb, NASA, CSA, M. Barlow, N. Cox, R. Wesson'],
+  m87:['m87.jpg','The first picture of a black hole, in the galaxy M87 (shared in 2019)','EHT Collaboration'],
+  sgra:['sgr-a.jpg','Sagittarius A*, the black hole at the center of our galaxy (shared in 2022)','EHT Collaboration'],
+  dot:['pale-blue-dot.jpg','Earth as a tiny speck in a sunbeam, photographed by Voyager 1 from about 6 billion kilometers away','NASA/JPL-Caltech']};
+function photoFor(id){if(id==='nova')return starType==='small'?PH.ring:PH.crab;if(id==='hole')return starType==='small'?PH.ringwd:starType==='medium'?PH.crabns:PH.m87;
+  return{light:PH.cmb,first:PH.deep,nebula:PH.pillars,baby:PH.proto,red:PH.betel,home:PH.sgra,size:PH.dot}[id]||null}
+function showPhoto(id){const ph=photoFor(id);if(!ph)return;const [file,cap,credit]=ph;openPanel('Real photo');
+  pbody.innerHTML=`<img src="img/${file}" alt="${esc(cap)}"><p class="cap">${esc(cap)}</p><p class="credit">Credit: ${esc(credit)}</p>`;
+  const im=$('img',pbody);im.onerror=()=>{const d=document.createElement('div');d.className='miss';d.innerHTML=`This photo hasn't been added yet.<br><small>Grown-ups: put <b>img/${esc(file)}</b> next to this page.</small>`;im.replaceWith(d)}}
+$$('.card').forEach(cd=>{const id=cd.parentElement.id;if(photoFor(id)||id==='nova'||id==='hole'){const b=document.createElement('button');b.className='btn photo';b.textContent='Real photo';b.onclick=()=>showPhoto(id);$('.btns',cd).append(b)}});
+{const hb=document.createElement('button');hb.className='btn';hb.textContent='Try another star ↑';hb.onclick=()=>$('#nebula').scrollIntoView({behavior:calm?'auto':'smooth'});$('#hole .btns').append(hb)}
+
+/* ---------- quiz ---------- */
+const QK=[["How did the universe begin?",["With the Big Bang","With a supernova","With a black hole"]],["Where are stars born?",["In clouds of gas and dust","Inside black holes","On planets"]],
+  ["What color are the hottest stars?",["Blue","Red","Yellow"]],["What do we call a giant star exploding?",["A supernova","A nebula","A comet"]],
+  ["Not even ____ can escape a black hole.",["light","rocks","dust"]],["What will our Sun become at the very end?",["A white dwarf","A black hole","A comet"]],
+  ["What makes a star shine?",["Fusion in its center","Fire, like a campfire","Light from the Moon"]]];
+const QS=[["How old is the universe?",["About 13.8 billion years","About 4.5 billion years","About 1 million years"]],["What powers a star like the Sun?",["Fusing hydrogen into helium","Burning coal","Electricity from lightning"]],
+  ["When could light first travel freely through space?",["About 380,000 years after the Big Bang","At the exact moment of the Big Bang","After the first galaxies formed"]],
+  ["Why does a giant star's core suddenly collapse?",["Fusing iron uses up energy instead of making it","It runs out of oxygen to burn","It spins too fast and breaks"]],
+  ["What is the edge of a black hole called?",["The event horizon","The corona","The asteroid belt"]],["Which ending happens if dark energy keeps getting stronger?",["The Big Rip","The Big Crunch","The heat death"]],
+  ["What is usually left after a star about 10 times the Sun's mass explodes?",["A neutron star","A white dwarf","A new planet"]],["What will our Sun become at the very end?",["A white dwarf","A black hole","A neutron star"]],
+  ["What is a light-year?",["The distance light travels in one year","The time light takes to reach the Moon","How long a star lives"]]];
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function startQuiz(){const bank=shuf(level===1?QK:QS).slice(0,5);let i=0,score=0;openPanel('Space quiz');
+  const render=()=>{if(i>=bank.length){const perfect=score===bank.length;pbody.innerHTML=`<p class="qq">You got ${score} out of ${bank.length}!</p><p>${perfect?'Perfect! You are a real space expert!':'Great job! Try again to get them all.'}</p><div class="btns"><button class="btn main" id="qagain">Try again</button><button class="btn" id="qpat">My patches</button></div>`;if(perfect)award('quiz');$('#qagain').onclick=startQuiz;$('#qpat').onclick=showPatches;return}
+    const [q,ans]=bank[i],opts=shuf(ans.map((t,j)=>({t,ok:j===0})));
+    pbody.innerHTML=`<p class="qn">Question ${i+1} of ${bank.length}</p><div class="qrow"><p class="qq read">${esc(q)}</p><button class="btn main say qsay" aria-label="Read the question">${'<svg><use href="#spk"/></svg>'}</button></div><div class="qopts">${opts.map((o,j)=>`<button class="qopt" data-j="${j}">${esc(o.t)}</button>`).join('')}</div><p class="qfb" aria-live="polite"></p><div class="btns"><button class="btn main" id="qnext" hidden>Next →</button></div>`;
+    const qq=$('.qq',pbody);wrap(qq);$('.qsay',pbody).onclick=e=>say(qq,e.currentTarget);if(auto)setTimeout(()=>say(qq,$('.qsay',pbody)),300);
+    $$('.qopt',pbody).forEach(b=>b.onclick=()=>{const o=opts[+b.dataset.j],fb=$('.qfb',pbody);$$('.qopt',pbody).forEach(x=>{x.disabled=true;if(opts[+x.dataset.j].ok)x.classList.add('ok')});
+      if(o.ok){score++;fb.textContent="Yes! That's right!";sfx.chime()}else{b.classList.add('no');fb.textContent='Not quite. The right answer is green.';sfx.pop()}const n=$('#qnext');n.hidden=false;n.textContent=i===bank.length-1?'See my score':'Next →';n.focus()});
+    $('#qnext').onclick=()=>{i++;render()}};
+  render()}
+$('#quizbtn').onclick=startQuiz;
+
+/* ---------- size scale ---------- */
+const BIG=[{n:'Earth',d:1.274e4,c:['#bfe3ff','#3d8bff','#1f4fb0'],say:'This is Earth, about 12,700 kilometers wide. Tap to zoom out!'},
+  {n:'The Sun',d:1.39e6,c:['#fffbe0','#ffd04a','#ff9a1f'],say:'The Sun is 109 times wider than Earth!'},
+  {n:'Betelgeuse',d:1.0e9,c:['#ffd2a6','#ff6a3a','#a8241a'],say:'Betelgeuse is about 700 times wider than the Sun!'},
+  {n:'Our solar system',d:9.0e9,say:'Our whole solar system, out to Neptune, is about 9 Betelgeuses wide.'},
+  {n:'The nearest star',d:4.0e13,say:'The nearest star, Proxima Centauri, is 4.2 light-years away. Its light takes over 4 years to reach us!'},
+  {n:'The Milky Way',d:9.46e17,say:'Our galaxy is about 100,000 light-years across. We live about halfway out from the middle!'}];
+
+/* ---------- engine ---------- */
+const stages=$$('.stage');
+const S=$$('.stage canvas').map(cv=>{const box=cv.parentElement,sec=cv.closest('.stage'),o={sec,box,cv,c:cv.getContext('2d'),card:$('.card',box),hint:$('.hint',box),d:D[box.id],w:0,h:0,t:0,vis:false,sp:[],cx:0,cy:0,m:100,top:400};o.dd=o.d;o.d.init(o);o.hint0=o.hint?o.hint.textContent:'';
+  cv.addEventListener('click',e=>{const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;sparkle(o,x,y);o.dd.tap&&o.dd.tap(o,x,y)});return o});
+const ro=new ResizeObserver(es=>{for(const e of es){const o=S.find(s=>s.cv===e.target);if(!o)continue;const dpr=Math.min(2,devicePixelRatio||1),r=e.contentRect;o.w=r.width;o.h=r.height;o.cv.width=Math.round(r.width*dpr);o.cv.height=Math.round(r.height*dpr);o.c.setTransform(dpr,0,0,dpr,0,0)}});
+S.forEach(o=>ro.observe(o.cv));
+const dots=$('#dots');dots.innerHTML=stages.map((st,i)=>`<button aria-label="${esc(st.dataset.name)}" data-i="${i}"><i></i></button>`).join('');
+$$('button',dots).forEach(b=>b.onclick=()=>stages[+b.dataset.i].scrollIntoView({behavior:calm?'auto':'smooth'}));
+let curO=null,at=0;
+function setCur(o){if(o===curO)return;if(o.box.id==='hole'){const pp=store.get('sm-paths',[]);if(!pp.includes(starType)){pp.push(starType);store.set('sm-paths',pp)}if(pp.length>=3)award('paths')}if(curO){curO.card.classList.remove('cur');setMore(curO.card,false)}curO=o;o.card.classList.add('cur');const i=stages.indexOf(o.sec);$$('button',dots).forEach((b,j)=>b.setAttribute('aria-current',j===i));clearTimeout(at);if(auto)at=setTimeout(()=>say($('.line',o.box),$('.say',o.box)),700)}
+const io=new IntersectionObserver(es=>{for(const e of es){const o=S.find(s=>s.box===e.target);o.vis=e.isIntersecting;if(e.intersectionRatio>=.55)setCur(o)}},{threshold:[0,.55]});
+S.forEach(o=>io.observe(o.box));
+const panes=$('#end .panes'),pv=$('#end .prev'),nx=$('#end .next'),ENDN=['Heat death','Big Rip','Big Crunch'];
+const pIdx=()=>Math.round(panes.scrollLeft/(panes.clientWidth||1));
+function navUpd(){const i=pIdx();pv.disabled=i<=0;nx.disabled=i>=2;$('span',pv).textContent=ENDN[Math.max(0,i-1)];$('span',nx).textContent=ENDN[Math.min(2,i+1)]}
+function goPane(d){panes.scrollTo({left:clamp(pIdx()+d,0,2)*panes.clientWidth,behavior:calm?'auto':'smooth'})}
+pv.onclick=()=>goPane(-1);nx.onclick=()=>goPane(1);panes.addEventListener('scroll',navUpd,{passive:true});navUpd();
+addEventListener('keydown',e=>{if(level===3&&curO&&curO.sec.id==='end'&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){e.preventDefault();goPane(e.key==='ArrowLeft'?-1:1)}});
+const bg=$('#bg'),bc=bg.getContext('2d');let bw=0,bh=0,vy=0,ly=scrollY;
+const BGC=[[14,26,74],[52,26,10],[58,30,12],[10,10,34],[48,14,72],[40,16,34],[12,28,80],[46,12,12],[10,8,22],[2,2,6],[30,22,84],[8,14,40],[4,4,12],[16,18,52]];
+const bst=Array.from({length:280},()=>({x:Math.random(),y:Math.random(),z:rand(.15,1),p:rand(0,TAU)}));
+function sizeBg(){const dpr=Math.min(2,devicePixelRatio||1);bw=innerWidth;bh=innerHeight;bg.width=Math.round(bw*dpr);bg.height=Math.round(bh*dpr);bc.setTransform(dpr,0,0,dpr,0,0)}
+sizeBg();addEventListener('resize',sizeBg);
+function drawBg(t,dt){const y=scrollY,f=clamp(y/bh,0,BGC.length-1),i=Math.floor(f),k=f-i,a=BGC[i],b=BGC[Math.min(i+1,BGC.length-1)],e=k*k*(3-2*k);
+  const col=a.map((v,j)=>v+(b[j]-v)*e);vy+=(((y-ly)/Math.max(dt,.001))-vy)*Math.min(1,dt*8);ly=y;
+  const g=bc.createRadialGradient(bw/2,bh*.38,0,bw/2,bh*.38,Math.hypot(bw,bh)*.65);g.addColorStop(0,`rgb(${col.map(Math.round).join(',')})`);g.addColorStop(1,`rgb(${col.map(v=>Math.round(v*.18+3)).join(',')})`);bc.fillStyle=g;bc.fillRect(0,0,bw,bh);
+  const sp=calm?0:clamp(Math.abs(vy)*.06,0,140)*Math.sign(vy);bc.strokeStyle='#fff';bc.fillStyle='#fff';bc.lineCap='round';
+  for(const s of bst){const sy=(((s.y*bh-y*s.z*.35)%bh)+bh)%bh,sx=s.x*bw;bc.globalAlpha=(calm?.7:.4+.45*Math.sin(t*1.3*K+s.p*3))*(.4+s.z*.6);
+    if(Math.abs(sp)>2){bc.lineWidth=s.z*1.8+.3;bc.beginPath();bc.moveTo(sx,sy);bc.lineTo(sx,sy+sp*s.z);bc.stroke()}else{bc.beginPath();bc.arc(sx,sy,s.z*1.5+.3,0,TAU);bc.fill()}}
+  bc.globalAlpha=1}
+let last=performance.now();
+function frame(now){const dt=Math.min(.05,(now-last)/1000),t=now/1000;last=now;drawBg(t,dt);
+  for(const o of S){if(!o.vis||!o.w)continue;o.t=t;const cr=o.card.offsetLeft+o.card.offsetWidth;
+    if(o.w>=900&&o.w>o.h&&cr<o.w*.5){const L=cr+10;o.top=o.h;o.cx=(L+o.w)/2;o.cy=o.h/2+24;o.m=Math.max(60,Math.min(o.w-L-30,o.h-100)/2)}
+    else{o.top=o.card.offsetTop;o.cx=o.w/2;o.cy=(56+o.top)/2;o.m=Math.max(60,Math.min(o.w*.92,o.top-66)/2)}
+    const d=Math.abs(o.sec.getBoundingClientRect().top)/(innerHeight||1),fv=clamp(1.5-d*1.9,0,1);
+    o.cv.style.opacity=fv;o.sec.style.setProperty('--f',fv);
+    const c=o.c;c.clearRect(0,0,o.w,o.h);o.dd.draw(o,c,o.w,o.h,t,dt);drawSparks(o,c,dt)}
+  requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+function applyStar(){$$('.pick button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===starType));
+  SIDS.forEach(id=>{const d=(ALT[starType]&&ALT[starType][id])||GIANT[id],sec=$('#'+id),cd=$('.card',sec),ln=$('.line',cd);sec.dataset.name=d.name;$('.chip',cd).textContent=d.chip;ln.dataset.kid=d.kid;ln.dataset.sci=d.sci;$('.hint',cd).textContent=d.hint;
+    const dp=$('.deep p',cd),mp=$('.morebox p',cd);dp.textContent=d.deep;wrap(dp);mp.textContent=d.more;wrap(mp);
+    const o=S.find(x=>x.box.id===id);if(o){o.dd=id==='nova'&&starType==='small'?D.pn:id==='hole'&&starType==='small'?D.wd:id==='hole'&&starType==='medium'?D.pulsar:o.d;o.dd.init(o);o.hint0=d.hint}});
+  $('#boom').textContent=starType==='small'?'Shed the layers!':'Make it explode!';const sb=$('#sunbtn');sb.setAttribute('aria-pressed',false);sb.textContent='Show our Sun';
+  setLevel();$$('button',dots).forEach((b,i)=>b.setAttribute('aria-label',stages[i].dataset.name))}
+$$('.pick button').forEach(b=>b.onclick=()=>{starType=b.dataset.t;store.set('sm-star',starType);applyStar();sfx.chime();const o=S.find(x=>x.box.id==='nebula');hint(o,`You picked a ${b.textContent.trim().toLowerCase()} star! Scroll down to follow its whole life.`)});
+$('#zoombtn').onclick=()=>D.size.go(S.find(x=>x.box.id==='size'));
+applyStar();
+}
+</script>
+</body>
+</html>
