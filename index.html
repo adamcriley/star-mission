@@ -777,23 +777,23 @@ function showPatches(){openPanel(`Mission patches: ${earned.length} of ${BADGES.
 $('#patchbtn').onclick=showPatches;$('#patches2').onclick=showPatches;
 
 /* ---------- real photos ---------- */
-const PH={cmb:['cmb.jpg','The leftover glow of the Big Bang (the cosmic microwave background), mapped by the Planck satellite','ESA / Planck Collaboration'],
-  deep:['deep-field.jpg',"Webb's First Deep Field: thousands of faraway galaxies in a patch of sky the size of a grain of sand held at arm's length",'NASA, ESA, CSA, STScI'],
-  pillars:['pillars.jpg','The Pillars of Creation, a real star nursery, seen by the Webb telescope','NASA, ESA, CSA, STScI'],
-  proto:['protostar.jpg','A baby star (L1527) glowing inside an hourglass of gas, seen by Webb','NASA, ESA, CSA, STScI'],
-  betel:['betelgeuse.jpg','The surface of Betelgeuse, a real red supergiant, seen by the Very Large Telescope','ESO / M. Montargès et al.'],
-  crab:['crab.jpg','The Crab Nebula: what is left of a supernova that people saw from Earth in the year 1054','NASA, ESA, CSA, STScI, T. Temim (Princeton University)'],
-  crabns:['crab.jpg','The Crab Nebula has a spinning neutron star at its heart','NASA, ESA, CSA, STScI, T. Temim (Princeton University)'],
-  ring:['ring.jpg','The Ring Nebula: a planetary nebula, seen by Webb','ESA/Webb, NASA, CSA, M. Barlow, N. Cox, R. Wesson'],
-  ringwd:['ring.jpg','The tiny dot in the middle of the Ring Nebula is a white dwarf','ESA/Webb, NASA, CSA, M. Barlow, N. Cox, R. Wesson'],
-  m87:['m87.jpg','The first picture of a black hole, in the galaxy M87 (shared in 2019)','EHT Collaboration'],
-  sgra:['sgr-a.jpg','Sagittarius A*, the black hole at the center of our galaxy (shared in 2022)','EHT Collaboration'],
-  dot:['pale-blue-dot.jpg','Earth as a tiny speck in a sunbeam, photographed by Voyager 1 from about 6 billion kilometers away','NASA/JPL-Caltech']};
+const PH={cmb:['cmb.webp','The leftover glow of the Big Bang (the cosmic microwave background), mapped by the Planck satellite','ESA / Planck Collaboration'],
+  deep:['deep-field.webp',"Webb's First Deep Field: thousands of faraway galaxies in a patch of sky the size of a grain of sand held at arm's length",'NASA, ESA, CSA, STScI'],
+  pillars:['pillars.webp','The Pillars of Creation, a real star nursery, seen by the Webb telescope','NASA, ESA, CSA, STScI'],
+  proto:['protostar.webp','A baby star (L1527) glowing inside an hourglass of gas, seen by Webb','NASA, ESA, CSA, STScI'],
+  betel:['betelgeuse.webp','The surface of Betelgeuse, a real red supergiant, seen by the Very Large Telescope','ESO / M. Montargès et al.'],
+  crab:['crab.webp','The Crab Nebula: what is left of a supernova that people saw from Earth in the year 1054','NASA, ESA, CSA, STScI, T. Temim (Princeton University)'],
+  crabns:['crab.webp','The Crab Nebula has a spinning neutron star at its heart','NASA, ESA, CSA, STScI, T. Temim (Princeton University)'],
+  ring:['ring.webp','The Ring Nebula: a planetary nebula, seen by Webb','ESA/Webb, NASA, CSA, M. Barlow, N. Cox, R. Wesson'],
+  ringwd:['ring.webp','The tiny dot in the middle of the Ring Nebula is a white dwarf','ESA/Webb, NASA, CSA, M. Barlow, N. Cox, R. Wesson'],
+  m87:['m87.webp','The first picture of a black hole, in the galaxy M87 (shared in 2019)','EHT Collaboration'],
+  sgra:['sgr-a.webp','Sagittarius A*, the black hole at the center of our galaxy (shared in 2022)','EHT Collaboration'],
+  dot:['pale-blue-dot.webp','Earth as a tiny speck in a sunbeam, photographed by Voyager 1 from about 6 billion kilometers away','NASA/JPL-Caltech']};
 function photoFor(id){if(id==='nova')return starType==='small'?PH.ring:PH.crab;if(id==='hole')return starType==='small'?PH.ringwd:starType==='medium'?PH.crabns:PH.m87;
   return{light:PH.cmb,first:PH.deep,nebula:PH.pillars,baby:PH.proto,red:PH.betel,home:PH.sgra,size:PH.dot}[id]||null}
 function showPhoto(id){const ph=photoFor(id);if(!ph)return;const [file,cap,credit]=ph;openPanel('Real photo');
   pbody.innerHTML=`<img src="img/${file}" alt="${esc(cap)}"><p class="cap">${esc(cap)}</p><p class="credit">Credit: ${esc(credit)}</p>`;
-  const im=$('img',pbody);im.onerror=()=>{if(/\.jpg$/.test(im.getAttribute('src'))){im.src=im.getAttribute('src').replace(/\.jpg$/,'.png');return}const d=document.createElement('div');d.className='miss';d.innerHTML=`This photo hasn't been added yet.<br><small>Grown-ups: put <b>img/${esc(file)}</b> next to this page.</small>`;im.replaceWith(d)}}
+  const im=$('img',pbody);im.onerror=()=>{const cur=im.getAttribute('src'),nx=cur.endsWith('.webp')?cur.replace(/\.webp$/,'.jpg'):cur.endsWith('.jpg')?cur.replace(/\.jpg$/,'.png'):'';if(nx){im.src=nx;return}const d=document.createElement('div');d.className='miss';d.innerHTML=`This photo hasn't been added yet.<br><small>Grown-ups: put <b>img/${esc(file)}</b> next to this page.</small>`;im.replaceWith(d)}}
 $$('.card').forEach(cd=>{const id=cd.parentElement.id;if(photoFor(id)||id==='nova'||id==='hole'){const b=document.createElement('button');b.className='btn photo';b.textContent='Real photo';b.onclick=()=>showPhoto(id);$('.btns',cd).append(b)}});
 {const hb=document.createElement('button');hb.className='btn';hb.textContent='Try another star ↑';hb.onclick=()=>$('#nebula').scrollIntoView({behavior:calm?'auto':'smooth'});$('#hole .btns').append(hb)}
 
@@ -837,7 +837,8 @@ S.forEach(o=>ro.observe(o.cv));
 const dots=$('#dots');dots.innerHTML=stages.map((st,i)=>`<button aria-label="${esc(st.dataset.name)}" data-i="${i}"><i></i></button>`).join('');
 $$('button',dots).forEach(b=>b.onclick=()=>stages[+b.dataset.i].scrollIntoView({behavior:calm?'auto':'smooth'}));
 let curO=null,at=0;
-function setCur(o){if(o===curO)return;if(o.box.id==='hole'){const pp=store.get('sm-paths',[]);if(!pp.includes(starType)){pp.push(starType);store.set('sm-paths',pp)}if(pp.length>=3)award('paths')}if(curO){curO.card.classList.remove('cur');setMore(curO.card,false)}curO=o;o.card.classList.add('cur');const i=stages.indexOf(o.sec);$$('button',dots).forEach((b,j)=>b.setAttribute('aria-current',j===i));clearTimeout(at);if(auto)at=setTimeout(()=>say($('.line',o.box),$('.say',o.box)),700)}
+const pre={};function preload(id){const ph=photoFor(id);if(ph&&!pre[ph[0]]){pre[ph[0]]=new Image();pre[ph[0]].src='img/'+ph[0]}}
+function setCur(o){if(o===curO)return;try{preload(o.box.id)}catch(e){}if(o.box.id==='hole'){const pp=store.get('sm-paths',[]);if(!pp.includes(starType)){pp.push(starType);store.set('sm-paths',pp)}if(pp.length>=3)award('paths')}if(curO){curO.card.classList.remove('cur');setMore(curO.card,false)}curO=o;o.card.classList.add('cur');const i=stages.indexOf(o.sec);$$('button',dots).forEach((b,j)=>b.setAttribute('aria-current',j===i));clearTimeout(at);if(auto)at=setTimeout(()=>say($('.line',o.box),$('.say',o.box)),700)}
 const io=new IntersectionObserver(es=>{for(const e of es){const o=S.find(s=>s.box===e.target);o.vis=e.isIntersecting;if(e.intersectionRatio>=.55)setCur(o)}},{threshold:[0,.55]});
 S.forEach(o=>io.observe(o.box));
 const panes=$('#end .panes'),pv=$('#end .prev'),nx=$('#end .next'),ENDN=['Heat death','Big Rip','Big Crunch'];
